@@ -92,7 +92,8 @@
 - **П30. Задача 12 после ревью.** Сообщение коммита задачи 12 говорило, что проход сверен «with the base taken before any code change». Но `kit-0-before` с П1 снята заново на `42c90a6`, на слиянии ревью, — после кода задач 2, 4 и 5 и после слияний F4 и ревью. Теперь там «against kit-0-before, the base taken again on the review merge before the next code change»; та же фраза исправлена в сообщении задачи 19. В том же сообщении «both searches» стало «sf.BindFrame and sf.AimAt both»: поисков спека считает три, и третий — поиск порта стыковкой. Вступление задачи 12 и строка `kit-1.10` бланка базы говорили, что проход впервые повторяет «журналы набора», но журналы N9 и N9b (`latent-f1`) повторяются с `kit-1.4`: впервые повторяются журналы станции набора. Отчёта исполнителя не было — среда отказала ему в записи файла, — и строки ворот для бланка точки 11 (П17) жили только в `Saved/Task12/`; отчёт собран раундом исправлений из файлов исполнителя. Контролем называли любое непустое и ненулевое значение `sf.PortProtrusionM` — в первом пункте списка §8.3 спеки, в §15 п. 11, в двух строках таблицы `CLAUDE.md` задачи 20, в П8 и П24, в комментарии переменной. Но отвергнутое значение (`-1`, `.`, `0.0005`) даёт `Warning`, коллайдера не ставит, и строка `Station rig:` при нём спокойна: это показал N10. Контроль действует, пока значение — конечное число не меньше 0.001 (ноль принят без `Warning`, но контролем не является); `Warning` отвергнутого значения законен только в N10; П8 и П24 читаются с этой оговоркой. По той же причине неполным было «whenever a control is applied» о том, когда пишется строка: она пишется при каждой смене значения `sf.PortProtrusionM`, включая отвергнутое, и при каждом `sf.StationVolumeReach`, вырастившем или вернувшем объём, — так теперь в §6.8, в абзаце задачи 20 и в комментарии `ReportStationRig`. Два комментария в коде (`CVarPortProtrusionM` и `ReportStationRig`) исправлены отдельным коммитом сразу после задачи 12, вместе с их копиями в задачах 9 и 10: проход `kit-1.10` шёл до него, на коде `f2a99dd`, правка только в комментариях, и следующий проход (задача 15) её покроет. N10 вписан в п. 10 шага 1 в §9 спеки и в строку самопроверки плана; в той же строке самопроверки `DA_Place_Berth` теперь «пересоздан без дрона в 11b».
 - **П31. Задача 13 до запуска.** Контроллер выполнил задачу на пробу на коде `cab8c1d` (журналы в `Saved/Task13Pre`, не в уликах), затем убрал оба файла и ассет и пересобрал: красный шаг снова красный. Красный шаг даёт `no class /Script/StarForge.SFPierCoreStation` и `executed with errors`, ассет не создаётся. С классом, записанным по тексту задачи буква в букву — до правки двух комментариев ниже, код тот же, — сборка проходит без предупреждений, строка чтения ассета — `… carriers [SFPierCoreStation 'Station' at (0.00 0.00 0.00)], ship start <SFShipStartMode.DOCKED: 0> at (0.00 0.00 0.00), occupant (0.00 0.00 0.00), target drone no, parked (no such field yet)`, строка `Station rig:` совпадает с нормой на 60 и на 400 fps, общие ворота чисты на обеих частотах, стартовая передача `0.000 cm`, последняя строка дрейфа `20.0 s settled … footing intact`. Сверх задачи снят цикл `sf.Dock 2` на 60 fps, на 400 fps и с переменным шагом: `docked` → `releasing, 2.93 m …, peak 17.6 m/s2` → `undocked` → `capturing` → `docked`; стартовая передача 5.762 / 3.822 см (числа П11) и 6.571 см при переменном шаге; `Footing LOST` 0, `footing intact`; пять строк `Station rig:` читают у `Port0` `held … 2.93 m`, `releasing`, `free`, `capturing`, `held`, а у `Port1` — `free` во всех пяти. И три контроля, которых план не требует, на 60 fps — два на объёмах второго блока и выступ на блоке 0: `sf.StationVolumeReach Boom1 4.0 1.0` — `Boom1 REACHES 4.000 m OUT of its channel` и у обоих портов `an interior VOLUME REACHES 4.000 m PAST it (Boom1)`; `sf.StationVolumeReach Hall1 1.0 1.0` — `Hall1 REACHES 1.000 m OUT of its hall`, порты спокойны; `sf.PortProtrusionM=1.0` — 31 коллайдер, бокс `Y -19.10..17.90`, у обоих портов `1.000 m of something physical PAST its plane (ControlProtrusion)`, отход у `Port0` — `3.93 m … peak 23.6 m/s2 -- OUTSIDE its 3.0 m window, OVER the 19.62 m/s2 limit`. Строка краснеет и на втором блоке, а выступ на блоке 0 стоит p обоим портам (правило 1). В тексте задачи исправлено пять мест. (1) Комментарий класса говорил «a berth on each face»: у блока хребта причал на гранях ±Y (`A16-K3-pier.svg:384`, §1 спеки), а не на каждой из шести. (2) Комментарий конструктора выводил точную ничью N6 из одних целых сантиметров; §7.5 называет их условием необходимым, рядом с нулевым поворотом станции: теперь «can be exact to the bit only if it is». (3) Пояснение к воротам говорило «оба отхода `2.93`», а отход в строке один, у `Port0`: `Port1` свободен, и мерить его некому. Что стрелы кончаются в одной плоскости, читается по `nothing physical past its plane (0.000 m)` у обоих портов; второй отход читает N3 задачи 19. Сообщение коммита теперь называет то, что строка читает дословно, — ничего физического за плоскостью обоих портов, — и условие, при котором из этого следует общая плоскость стрел: бокс у станции один. (4) Сообщение коммита говорило «the first port by name»: по имени берётся станция, а порт — первый в порядке сборки (`ResolvePorts`). (5) Ворота шага 3. Прежняя команда чтения ассета печатала строку и не называла ожидаемой — счётной была только её часть о дроне; теперь она счётная целиком, как в задаче 11b. Добавлены прогон на 400 fps (Global Constraints), строки `Place carrier:` и `Port0`, `Dock: [Ship] docked.`, стартовая передача, ворота `Shipboard drift` не меньше 1 (П29), головные тесты 130/0 и копия журналов в `Saved/Task13Logs` до `rm`; в красном шаге — счёт `executed successfully` 0 и отсутствие ассета.
 - **П32. Задача 13 после ревью.** Сообщение коммита задачи 13 и пояснение к её воротам выводили общую плоскость стрел из одного показания — `nothing physical past its plane (0.000 m)` у обоих портов — при одном боксе на станцию; так же сказано в П31 (3) и в сообщении коммита `83f86ba`, которое уже отправлено и не правится. Но прибор p смотрит в одну сторону, а бокс у станции один, и стрелы короче своего порта он не видит (§5, правило 1; §6.8; §13 п. 6 спеки): у двух портов на Y −18.10 стрела, кончающаяся на −17.10, оставляет оба p нулевыми. Такую стрелу исключает второе показание, `BoomN within its channel (0.000 m out)`: объём стрелы построен от плоскости её порта, а оболочка кончается на торцах коллайдеров канала. Общая плоскость следует из двух показаний вместе и ни из одного по отдельности. Так теперь сказано в сообщении коммита и в пояснении к воротам, а П31 (3) и сообщение `83f86ba` читаются с этой оговоркой. Ворота N8 задачи 19, `grep -c "Port0 at .*; free\."`, не могли провалиться на том, ради чего стоят: `.*` дотягивалось до `; free.` у `Port1`, свободного с отхода корабля. На цикле `sf.Dock 2` пробы (`Saved/Task13Pre/piercore-cycle-*.log`) они засчитывали все пять строк `Station rig:`, хотя `Port0` свободен в одной. Теперь ворота — `"Port0 at [^;]*; free\."`: в предложении порта точка с запятой одна, перед держателем, и засчитывается только свободный `Port0`, как и требует строка N8 в §8.3 спеки; на тех же журналах — одна строка из пяти. Эту слабость называли рецензенты задач 6 и 9 (interfaces-1 и interfaces-3 в журнале задач `progress.md`), и тогда её отложили до подготовки задачи 19. Ворота N3 и N6 той же задачи ставят текст `Port0` перед `Port1 at` и держателей не путают: они не тронуты. Блок Interfaces задачи 13 называл не всё. Задача отдаёт ещё ассет `DA_Place_PierCore` (задачам 15, 18, 19 и 21) и текст нормы `/tmp/kit-piercore-expected.txt` (задаче 19), а потребляет, кроме `BuildBlock`, строку `Station rig:` задачи 9, `ISFDockingStation::FindAll`, `GetDockingPorts` и строку о порте-сироте задачи 5 и группу `piercore` сценария задач 3 и 11b. Это сродни П19 — там названа не та задача-источник, здесь пропуски, — и блок дописан. Ещё три уточнения в тексте задачи. Вступление говорило «из центра зала», а залов у станции теперь два: корабль, поставленный в центр `Hall1`, выбрал бы `Port1` — те же 22.10 м против 63.94 м, зеркально; теперь «из начала места — центра `Hall0`», как с `83f86ba` сказано в сообщении коммита задачи. Последняя фраза пояснения относила ко второму блоку все четыре `0.000 m out`, а о нём говорят два — у `Hall1` и у `Boom1`. Комментарий ворот чтения ассета называл один дрон, хотя ворота читают место, носитель, слово `DOCKED`, оба нулевых вектора и дрон. П31 (5) читается так: «счётная целиком» значит место, носитель, слово `DOCKED`, оба нулевых вектора и дрон, но не значение поля `parked`, и это шире ворот задачи 11b, которые не читают ни места, ни носителей; а к добавленным воротам шага 3 относятся ещё ожидание сборки `Result: Succeeded, без предупреждений`, счёт строк `Station rig:` (1), `belongs to neither a docking station` (0), `Python script executed successfully` (1), `git status --short Content/`, последняя строка `Shipboard drift` (`… footing intact`) и пустой `git status --short docs/` после `rm`. Исполнитель записал в отчёт коды выхода запускателя, как их читает Git Bash, — 127 на красном шаге и 1 на зелёном; их не записал ни один журнал. Собственный код коммандлета на красном шаге в журнале есть: `Commandlet->Main return this error code: -1` (`Saved/Task13Logs/task13-red.log`). Воротами коды не являются, и на них ничего не стоит.
-- **П33. Задача 14 до запуска.** Контроллер выполнил задачу на пробу на коде `e9cc45c` (журналы и копии в `Saved/Task14Pre`, не в уликах; каталог `Saved/Mutants/task14`, который задача создаёт `mkdir` без `-p`, проба не трогала), затем вернул оба файла к байтам `HEAD`, убрал файл тестов, пересобрал и прогнал тесты: 130 и 0. С тремя блоками кода, записанными по тексту задачи, красная сборка падает: `Result: Failed`, 107 строк `error C`, все в `PortSelectionTest.cpp`, среди них `error C2039` на `FPortCandidate` 2 раза, на `FPortChoice` и на `SelectNearestFreePort` по 6. Зелёная — `Result: Succeeded` без предупреждений, тесты 138 и 0, `EXIT CODE: 0`, все восемь `NearestFreePort…` — `Success`. Девять мутантов собрались, и каждый уронил тесты своей строки таблицы; сверх них упали: у P1 — `NearestFreePortReportsTheRunnerUp`, у P2 — `NearestFreePortNeverChoosesTheUnmeasurable` и `NearestFreePortReportsTheRunnerUp`, у P6 — `NearestFreePortTieGoesToTheLowerIndex`. В каждом прогоне мутанта подветка `StarForge.Core.Docking` дала 34 результата. После мутантов — 138 и 0. В тексте задачи исправлено пять мест. (1) Три комментария `FPortChoice` не называли условий, при которых верны: «второе число» и ничья берут только свободных кандидатов с конечными положением и поворотом, а при запросе, который нельзя поставить, расстояния не меряются вовсе и все остаются NaN; «Never silent: the game prints it» говорил в настоящем времени о том, что сделает задача 15. (2) Подпись проверки в тесте ничьей была «37.26 m» при сравнении в сантиметрах; теперь «sqrt(13 884 200) cm, that is 37.26 m». (3) Сообщение коммита говорило «every candidate's distance» без условия; теперь «once the request can be placed». (4) Ворота. Красный шаг из слов («сборка — ошибка») стал командами: вывод сборки в файл, `Result: Failed`, `error C2039` на каждое из трёх имён и ни одной ошибки вне файла тестов; кавычку ворота принимают любую, потому что компилятор пишет на языке системы — здесь по-русски с двойными кавычками, на английской системе с одинарными. Зелёный шаг получил `EXIT CODE: 0` и счёт восьми тестов задачи по имени, шаг мутантов — счёт 34 результатов подветки на каждом прогоне и копии журналов в `Saved/Task14Logs`; таблица «ожидалось / упало» идёт в отчёт под заголовком «Для бланка точки 12» (П17). (5) Блок Interfaces получил строку «Потребляет»: `IsFiniteVector` задачи 7 и `#include <limits>` ревью 2026-10-01. Для задачи 15, здесь не исправлено: строка отказа в её коде говорит `a port position is not finite`, а отказ `Unmeasurable` выходит и тогда, когда положение конечно, а поворот нет.
+- **П33. Задача 14 до запуска.** Контроллер выполнил задачу на пробу на коде `e9cc45c` (журналы и копии в `Saved/Task14Pre`, не в уликах; каталог `Saved/Mutants/task14`, который задача создаёт `mkdir` без `-p`, проба не трогала), затем вернул оба файла к байтам `HEAD`, убрал файл тестов, пересобрал и прогнал тесты: 130 и 0. С тремя блоками кода, записанными по тексту задачи, красная сборка падает: `Result: Failed`, 107 строк `error C`, все в `PortSelectionTest.cpp`, среди них `error C2039` на `FPortCandidate` 2 раза, на `FPortChoice` и на `SelectNearestFreePort` по 6. Зелёная — `Result: Succeeded` без предупреждений, тесты 138 и 0, `EXIT CODE: 0`, все восемь `NearestFreePort…` — `Success`. Девять мутантов собрались, и каждый уронил тесты своей строки таблицы; сверх них упали: у P1 — `NearestFreePortReportsTheRunnerUp`, у P2 — `NearestFreePortNeverChoosesTheUnmeasurable` и `NearestFreePortReportsTheRunnerUp`, у P6 — `NearestFreePortTieGoesToTheLowerIndex`. В каждом прогоне мутанта подветка `StarForge.Core.Docking` дала 34 результата. После мутантов — 138 и 0. В тексте задачи исправлено пять мест. (1) Три комментария `FPortChoice` не называли условий, при которых верны: «второе число» и ничья берут только свободных кандидатов с конечными положением и поворотом, а при запросе, который нельзя поставить, расстояния не меряются вовсе и все остаются NaN; «Never silent: the game prints it» говорил в настоящем времени о том, что сделает задача 15. (2) Подпись проверки в тесте ничьей была «37.26 m» при сравнении в сантиметрах; теперь «sqrt(13 884 200) cm, that is 37.26 m». (3) Сообщение коммита говорило «every candidate's distance» без условия; теперь «once the request can be placed». (4) Ворота. Красный шаг из слов («сборка — ошибка») стал командами: вывод сборки в файл, `Result: Failed`, `error C2039` на каждое из трёх имён и ни одной ошибки вне файла тестов; кавычку ворота принимают любую, потому что компилятор пишет на языке системы — здесь по-русски с двойными кавычками, на английской системе с одинарными. Зелёный шаг получил `EXIT CODE: 0` и счёт восьми тестов задачи по имени, шаг мутантов — счёт 34 результатов подветки на каждом прогоне и копии журналов в `Saved/Task14Logs`; таблица «ожидалось / упало» идёт в отчёт под заголовком «Для бланка точки 12» (П17). (5) Блок Interfaces получил строку «Потребляет»: `IsFiniteVector` задачи 7 и `#include <limits>` ревью 2026-10-01. Для задачи 15, здесь не исправлено: строка отказа в её коде говорила `a port position is not finite`, а отказ `Unmeasurable` выходит и тогда, когда положение конечно, а поворот нет (исправил раунд исправлений задачи 14, П34 (4)).
+- **П34. Задача 14 после ревью.** Исполнитель выполнил задачу по тексту: красная сборка, зелёная — 138 и 0, девять мутантов, каждый уронил тесты своей строки, а сверх них — ровно то, что записано в П33. Раунд исправлений поправил три текста задачи и два места в тексте задачи 15. (1) Комментарий `SelectNearestFreePort` говорил в настоящем времени, что игра передаёт сантиметры, — о коде задачи 15; теперь «spec 7.2 has the game pass centimetres». (2) Комментарий теста `ReportsTheRunnerUp` говорил «in the log» и «the next FREE port»; теперь «for the log» и «the next FREE port that could also be chosen». (3) Сообщение коммита: расстояние — «to every candidate with a finite origin», второе число — «that could also be chosen». (4) Строка отказа `Unmeasurable` в коде задачи 15, которую П33 оставил её подготовке, теперь называет причину: нет кандидатов, нет порта у корабля, иначе «a port's position or rotation is not finite»; комментарий `HasNoFreePort` говорит, когда тот ложен: нет кандидатов, у корабля нет порта или его порт нельзя поставить — в этих случаях правило отказывает раньше. Тесты. Ревью задачи, одиннадцать ревью раунда контроллера и его собственная сверка показали, что восемь тестов держат не всё, что обещает заголовок `SelectNearestFreePort`: на каждое обещание ниже нашёлся мутант `DockingMath.cpp`, проходивший все тесты. Теперь каждое держит утверждение, добавленное в существующий тест (счёт тестов не меняется, как в П6), и каждое такое утверждение роняет мутант из таблицы шага 7. `PicksTheNearest`: выбор — по расстоянию между началами, повороты не в счёт: из портов в 5 м и на один шаг `double` дальше выбран ближний, на свои 5 м, и когда повёрнут он, и когда дальний; поворот — `Turn()`, радиан вокруг оси (1, 2, 3), и против просящего у него разнятся с квадратным портом угол между поворотами, углы `CanDock` «вперёд» и «вверх», их сумма и разность (P17 прибавляет угол к расстоянию, P23 — только к сравнению выбора, P30 — сложенные углы `CanDock` к сравнению выбора; в первом варианте случая оба порта стояли к просящему под одним углом, а у поворота второго, на треть оборота вокруг диагонали, сумма углов `CanDock` та же, что у квадратного порта, — π); второе число — порт на 60 м, хотя он раньше выбранного в массиве (P29 ищет второе число только после выбранного); в массиве расстояний у выбранного и у второго числа стоят их 5 и 60 м — строка, которая печатает из массива, найдёт их там (P57 затирает расстояние до выбранного и проходил все прежние тесты — его назвало девятое ревью); ближний порт выбран и тогда, когда `CanDock` отказал бы ему и принял бы дальний: углы — дело `CanDock` уже для выбранного (P60 предпочитает порт, который принял бы `CanDock`, и проходил все прежние тесты — его назвало десятое ревью); и выбор — по истинному расстоянию и вне оси: из шести портов выбран порт в (6, 1, 1), √38 м, хотя в каждой из восьми других мер — по X, Y или Z отдельно, по расстоянию в XY, XZ или YZ, по сумме компонент и по наибольшей компоненте — ближе другой порт (P44 сравнивает расстояние в XY; на прежней паре портов, на 9 м выше и в (6, 6, 0), выбор по XZ или по наибольшей компоненте проходил все проверки — это нашло шестое ревью). `SkipsTheOccupied`: при выборе без второго числа причина — `None` (P47 отдаёт без второго числа `Unmeasurable`); занятый, стоящий в массиве после свободного и ближе него, не взят (P52 проверяет занятость в выборе только до первого взятого порта и проходил все прежние тесты — его назвало седьмое ревью). `RefusesWhenAllOccupied`: когда заняты все, ответ — `AllOccupied`, а не `Unmeasurable`, и тогда, когда у одного занятого не конечно положение, а у другого поворот (P56 считает свободным занятый, которого нельзя поставить, и проходил все прежние тесты — его назвало восьмое ревью). `RefusesWithNoCandidates`: «кандидатов нет» — первый отказ и при просящем, у которого не конечна любая одна компонента положения или поворота, NaN или бесконечность (P16 проверяет просящего раньше, P42 — только его поворот, P55 — лишь `Y` и `Z` его начала; P55 проходил все прежние тесты, его назвало седьмое ревью). `TieGoesToTheLowerIndex`: допуска на «почти равно» нет — порт на один шаг `double` ближе (`std::nextafter`, отсюда `#include <cmath>`), с большим индексом, выбран, и ничьей нет (P13 — допуск во флаге, P14 — в выборе); ничьей нет без второго числа — у одного порта в 0 м от просящего (P19 снимает условие «второе число есть»); и с портом, который не мог бы быть выбран, — занятый и тот, которого нельзя поставить, на расстоянии выбранного ни ничья, ни второе число (это роняют P2, P5, P6, P9, P10, P28 и P47); в обоих этих случаях выбор — с причиной `None` (P47); на ничьей N6 причина — `None` (P48 отдаёт на ничьей `AllOccupied`); точная ничья N6 остаётся ничьей и когда повёрнут `Turn()` один её порт, и когда другой (P32 решает ничью поворотом); и ничья сказана для портов, которые разнятся в каждой из тех же восьми мер, — в (3, 4, 0) и в (0, 0, 5), — чего N6 не проверяет: её порты стоят симметрично, и в каждой из этих мер их числа равны (это роняют P4, P6, P27, P28, P34, P44, P48 и P50; P50 поднимает флаг ничьей по расстоянию в XY и без этой проверки проходил бы все тесты; саму проверку, тогда на портах на 5 м выше и на 5 м по X, добавили по образцу P44 и P46, и мутанта к ней не было, пока его не назвало шестое ревью); точная ничья на 2 м не решается тем, принял бы порт `CanDock`: выбран меньший индекс, хотя `CanDock` принял бы только больший (P62 решает ничью так и проходил все прежние тесты — его назвало одиннадцатое ревью). `ReportsTheRunnerUp`: второе число — ближайший из трёх остальных свободных, хотя он не первый и не последний по порядку и стоит раньше выбранного (P22 берёт первый попавшийся, P24 — последний, P29 ищет только после выбранного); в массиве расстояний у каждого свободного стоит его расстояние, не только у выбранного и второго числа (P58 затирает расстояния прочих свободных и проходил все прежние тесты — его назвало десятое ревью); второе число — ближайший из остальных, а не тот, кого принял бы `CanDock` (P63 предпочитает такого и проходил все прежние тесты — его назвало одиннадцатое ревью); ни занятый, ни тот, у кого не конечен поворот, не названы вторым числом и тогда, когда стоят в массиве после него и ближе него (P53 и P54 проверяют во втором числе поворот и занятость только до первого взятого порта и проходили все прежние тесты — их назвало седьмое ревью); и по расстоянию — и когда повёрнут `Turn()` ближний из двух остальных, и когда дальний (P31 прибавляет угол к сравнению второго числа); и по истинному расстоянию вне оси: среди тех же шести портов вторым назван порт в (6.5, 1, 1), √44.25 м, хотя в каждой из тех же восьми мер ближе третий (P46 сравнивает второе число по расстоянию в XY; на прежних портах — на 9 м выше, в 5 м и в (6, 6, 0) — второе число по XZ или по наибольшей компоненте проходило все проверки, это нашло шестое ревью). `NeverChoosesTheUnmeasurable`: кандидат с положением, не конечным в любой одной компоненте, NaN или бесконечностью, не выбран — выбран другой, с причиной `None` (P47), — вторым числом не назван, и расстояние до него — NaN (второе число роняют P10 и P43, расстояние — P11, который заполняет массив нулём, P12, который мерит и бесконечное начало, и P33, который проверяет конечность начала по одной `X`); с NaN в повороте неизмеримый вторым числом тоже не назван (P10); расстояние до занятого с бесконечным началом — тоже NaN (P45 мерит занятых без проверки конечности); до кандидата с конечным положением и NaN в повороте расстояние измерено (P18 мерит только тех, кого можно поставить); кандидат с не конечным поворотом не взят и тогда, когда стоит в массиве после свободного и ближе него (P51 проверяет в выборе пригодность только до первого взятого порта и проходил все прежние тесты — его назвало седьмое ревью); при отказе по неизмеримым свободным расстояние до занятого отдано (P20 очищает массив перед этим отказом), а до свободных с не конечными началами оба расстояния — NaN (P61 пишет туда число и проходил все прежние тесты — его назвало одиннадцатое ревью); все свободные, неизмеримые одним поворотом, дают `Unmeasurable` (это роняют P7, P9 и P37; P37, который выбирает ближайшего свободного с конечным расстоянием, когда исправных нет, проходил все прежние тесты), а расстояния до них, с конечным началом, отданы (P59 затирает расстояния свободных при этом отказе и проходил все прежние тесты — его назвало десятое ревью); поворот не конечен, когда не конечна лишь одна его компонента, любая, — NaN или бесконечность, — и такой кандидат не выбран и вторым числом не назван (P21 оставляет проверку одной `X`, P26 проверяет все компоненты на NaN, а не на конечность, P38 — `X`, `Y` и `Z`; второе число роняет P10). `RefusesAnUnmeasurableRequest`: просящему, которого нельзя поставить, ничего не мерится и ничего не выбирается. При положении, не конечном в любой одной компоненте, NaN или бесконечностью, нет ни выбора, ни второго числа, ни ничьей, и все расстояния NaN — и при свободных портах, и при всех занятых (P39 проверяет начало просящего по одной `X`, P41 — после измерения). При конечном положении и повороте с NaN во всех компонентах или с NaN или бесконечностью в одной любой, ничего не выбрано и расстояние остаётся NaN, и при свободном порте, и при занятом (P15 проверяет просящего после измерения; одну компоненту роняют P8, P9, P11, P15, P21, P26, P36, P38, P40 и P49). При всех занятых портах просящий, которого нельзя поставить, — `Unmeasurable`, а не `AllOccupied`, и с одной не конечной компонентой положения или поворота, любой, и с NaN во всём повороте (P40 проверяет его поворот только после «все заняты»; P49 до «все заняты» проверяет лишь `X` его начала и поворота, а целиком — после, и проходил все прежние тесты: его назвало шестое ревью). Ещё две правки сделали прежние проверки честными: `SkipsTheOccupied` брал `Distances[0]` без счёта массива, и короткий массив оборвал бы проверкой диапазона весь прогон, а не уронил бы один тест; проверка `RefusesWhenAllOccupied` с подписью `both distances reported for the line` читала одно расстояние из двух, теперь оба. И две проверки добавлены для полноты, а не по найденному мутанту: при «все заняты» нет ни второго числа, ни ничьей (её роняет P2), и у просящего с NaN во всём повороте ничего не выбрано, `and nothing is chosen` (её роняют P8 и P9). Так же, а не по мутанту, в проверку `SkipsTheOccupied` о причине `None` добавлено условие, что занятый вторым числом не назван: без него подпись говорила больше, чем держала проверка (её роняют P2, P5, P6, P28 и P47). И в проверки `RefusesWithNoCandidates` о просящем, которого нельзя поставить, добавлено, что индекса и расстояний нет: так строка §8.1 говорит правду (их роняют P3, P16, P36, P42 и P55). Ещё шесть мутантов стоят за проверками, которые держали обещания и прежде, но мутанта в таблице не имели: P25 мерит только свободных — его роняют `the held one's distance is reported` и `both distances reported for the line`, обещание «held ones too»; P27 не поднимает флаг ничьей вовсе — его роняет `a tie, said`, «молчаливых ничьих не бывает» (§7.5); P28 не ставит причину `None` при выборе — `a port is chosen`; P34 не ставит расстояние второго числа — `and its distance equals the chosen one exactly`; P35 мерит квадрат расстояния, при котором выбор тот же, а число для журнала неверно, — `sqrt(13 884 200) cm, that is 37.26 m`; P36 даёт расстояний на одно больше, чем кандидатов, — `no distances`. Так правило §8.1 «Каждую проверку должен убить мутант, как на точке 8» для восьми тестов шага 2 выполнено: каждую их проверку роняет хотя бы один мутант. Таблица шага 7 теперь говорит, что «первый цикл» — цикл выбора, «второй» — цикл второго числа, а цикл, заполняющий `Distances`, — цикл измерения: в функции их три; P16 называет точное место, а P41 — что его ветка не заполняет `Distances` NaN, в отличие от P40 и P49. Строка P1 называет теперь и `ReportsTheRunnerUp`, строка P10 — и `TieGoesToTheLowerIndex`: проверку `chosen: the one at 5 m` роняет только P1, а случай с занятым портом и тем, которого нельзя поставить, на расстоянии выбранного роняли только P2, P5, P6, P9 и P10, пока он не стал читать причину выбора, и ни одна из их строк не называла `TieGoesToTheLowerIndex`, — без этого первая держалась бы только тем, что упало сверх строки, а вторая так и держалась, пока не стала читать причину выбора: с причиной её роняют ещё P28 и P47, и строка P47 этот тест называет. Теперь каждую проверку восьми тестов роняет мутант, чья строка называет её тест. Прогон контроллера с этими тестами (журналы в `Saved/Task14ctl`, не в уликах; его драйвер и скрипт мутантов, восстановленные 2026-12-07 после того, как 2026-12-02 очистилась временная папка с прежними, — в `.superpowers/sdd/2026-09-28-station-kit-steps-1-2/task14-tools`; одиннадцать каталогов прежних прогонов, на тестах, которые разбирали ревью его раунда, — `Saved/Task14ctl-first`, `-second`, `-third`, `-fourth`, `-fifth`, `-sixth`, `-seventh`, `-eighth`, `-ninth`, `-tenth` и `-eleventh`, в `-third` и `-fourth` — по два захода на одних тестах): сборка без предупреждений, 138 и 0, `EXIT CODE: 0`, все восемь `NearestFreePort…` — `Success`; шестьдесят три мутанта собрались в одном прогоне, в каждом подветка дала 34 результата, и каждый уронил тесты своей строки; P10–P24, P26, P29–P33 и P37–P63 — только утверждениями П34, то есть восемь тестов в прежнем виде их не ловили, а P25, P27, P28 и P34–P36 роняют прежние проверки (и ни один — только их); каждую проверку восьми тестов, прежнюю и новую, роняет хотя бы один мутант. Сверх строк упали: у P1 и P23 — `TieGoesToTheLowerIndex`, у P2 — `NeverChoosesTheUnmeasurable`, `ReportsTheRunnerUp` и `TieGoesToTheLowerIndex`, у P5 — `SkipsTheOccupied` и `TieGoesToTheLowerIndex`, у P6 — `NeverChoosesTheUnmeasurable`, `PicksTheNearest`, `SkipsTheOccupied` и `TieGoesToTheLowerIndex`, у P9, P17, P30, P44 и P60 — `ReportsTheRunnerUp` и `TieGoesToTheLowerIndex`, у P10 и P57 — `ReportsTheRunnerUp`, у P11 и P18 — `RefusesWhenAllOccupied`, у P14 — `PicksTheNearest`, у P21 и P26 — `RefusesAnUnmeasurableRequest`, у P28 — `NeverChoosesTheUnmeasurable`, `SkipsTheOccupied` и `TieGoesToTheLowerIndex`, у P35 — `NeverChoosesTheUnmeasurable`, `RefusesWhenAllOccupied`, `ReportsTheRunnerUp` и `SkipsTheOccupied`, у P36 — `NeverChoosesTheUnmeasurable`, `PicksTheNearest`, `RefusesAnUnmeasurableRequest`, `RefusesWhenAllOccupied`, `ReportsTheRunnerUp` и `SkipsTheOccupied`; у остальных сорока трёх — ничего. После мутантов — 138 и 0. Спека. В §7.2 строка «Не конечное» говорила, что сравнения записаны отрицанием, как в `CanDock`. Это неверно и опасно: `CanDock` отрицание нужно, чтобы NaN проваливал проверку, а здесь `!(d >= лучшее)` для NaN истинно и выбрало бы неизмеримый порт. Код отсеивает такой порт явной проверкой `IsPlaceable` до сравнения, и строка теперь говорит это; говорит и то, что никакая запись сравнения не отсеяла бы всякий такой порт — первый свободный берётся без сравнения, а у порта с конечным началом и NaN в повороте расстояние конечно, — и что не конечной может быть любая одна компонента положения или поворота. Строки «Выход» и «Причины отказа» получили условия и порядок из заголовка: второе число — ближайший из остальных свободных, кто тоже мог бы быть выбран; расстояние — до каждого кандидата с конечным положением, а неизмеренное — NaN, и NaN — расстояния до всех кандидатов, когда просящего нельзя поставить; флаг ничьей — только при втором числе на расстоянии выбранного; порядок отказов. Строка «Выход» говорит и то, чего заголовок не говорит: у поля без индекса, `INDEX_NONE`, расстояние не читается. В §8.1 строки всех восьми тестов говорят, что те теперь закрепляют, и строки мутантов всех восьми называют новых; строка `ReportsTheRunnerUp` говорит, что неизмеримого не называют вторым числом и тогда, когда других свободных нет, держат два других теста. §15 п. 5 дополнен: с 2026-11-23 сказано явно и держится проверками, что порт с не конечным поворотом не называется и вторым числом, что, когда не конечен поворот у всех свободных портов, ответ — отказ, а не выбор по одному расстоянию, и что поворот не конечен уже при одной не конечной компоненте, NaN или бесконечной, а с 2026-11-24 — и что такой порт не берётся и тогда, когда стоит после выбранного или после второго числа и ближе него; названы проверки, которые это держат, и мутанты, которые их роняют. Две ссылки §8.1 на номера строк (`DockingMath.cpp:152-155`; `SFDockingComponent.cpp:556`, `:562`) устарели вместе с кодом и заменены именами: лямбда `GapSq` функции `ReleaseStandoff` и `USFDockingComponent::RequestUndock`. Оставлено предпроверкам: ссылки спеки на номера строк кода — по всей спеке, не только в §3, §5, §6.8, §7.4–7.7 и §13, где их прежде нашли ревью, — часть которых устарела, — предпроверке задачи 15, первой из оставшихся задач, что меняет `SFDockingComponent.cpp`; тексты задачи 18, которые и при отказе `Unmeasurable` называют не ту причину, — ошибка `DockImmediately` («no station port»), строка отказа `RequestDock` («the approach could not be measured: no station port.») и строка полёта с неизмеренным подходом, — предпроверке задачи 18, которая их правит.
 
 ---
 
@@ -4747,6 +4748,7 @@ MSG
 #include "Misc/AutomationTest.h"
 #include "DockingMath.h"
 
+#include <cmath>
 #include <limits>
 
 namespace
@@ -4764,6 +4766,57 @@ namespace PortSelectionTests
 	}
 
 	const FTransform FromOrigin(FVector::ZeroVector);
+
+	// One radian about a skew axis. Against a square request its turn, CanDock's forward and up angles, and
+	// their sum and difference read 1.00, 2.18, 0.58, 2.76 and 1.60 rad, where a square port reads 0, pi, 0,
+	// pi and pi: a choice that weighs any of them tells the two apart.
+	FQuat Turn()
+	{
+		return FQuat(FVector(1.0, 2.0, 3.0).GetSafeNormal(), 1.0);
+	}
+
+	struct FBadRotation
+	{
+		FQuat Rotation;
+		const TCHAR* Name;
+	};
+
+	// One component not finite at a time: NaN in each of the four, and an infinity in each.
+	TArray<FBadRotation> OneComponentBad()
+	{
+		const double Inf = std::numeric_limits<double>::infinity();
+		return {
+			{ FQuat(NaN, 0.0, 0.0, 1.0), TEXT("X NaN") }, { FQuat(0.0, NaN, 0.0, 1.0), TEXT("Y NaN") },
+			{ FQuat(0.0, 0.0, NaN, 1.0), TEXT("Z NaN") }, { FQuat(0.0, 0.0, 0.0, NaN), TEXT("W NaN") },
+			{ FQuat(Inf, 0.0, 0.0, 1.0), TEXT("X infinite") }, { FQuat(0.0, Inf, 0.0, 1.0), TEXT("Y infinite") },
+			{ FQuat(0.0, 0.0, Inf, 1.0), TEXT("Z infinite") }, { FQuat(0.0, 0.0, 0.0, Inf), TEXT("W infinite") } };
+	}
+
+	struct FBadOrigin
+	{
+		FVector Origin;
+		const TCHAR* Name;
+	};
+
+	// An origin not finite in one component at a time: NaN in each of the three, and an infinity in each.
+	TArray<FBadOrigin> OneComponentBadOrigin()
+	{
+		const double Inf = std::numeric_limits<double>::infinity();
+		return {
+			{ FVector(NaN, 0.0, 0.0), TEXT("X NaN") }, { FVector(0.0, NaN, 0.0), TEXT("Y NaN") }, { FVector(0.0, 0.0, NaN), TEXT("Z NaN") },
+			{ FVector(Inf, 0.0, 0.0), TEXT("X infinite") }, { FVector(0.0, Inf, 0.0), TEXT("Y infinite") },
+			{ FVector(0.0, 0.0, Inf), TEXT("Z infinite") } };
+	}
+
+	// Six ports. The nearest, at (6, 1, 1), sqrt 38 = 6.16 m, and the next, at (6.5, 1, 1), 6.65 m, lie off every
+	// axis; then (4, 4, 4) at 6.93 m and one port 7 m out along each axis. In each of eight other measures -- X, Y or
+	// Z alone, the distance in XY, XZ or YZ, the sum of the components and the largest one -- some third port is
+	// strictly nearer than both, so a choice or a runner-up taken by any of those names another port.
+	TArray<StarForge::Docking::FPortCandidate> OffAxisField()
+	{
+		return { At(FVector(0.0, 0.0, 7.0)), At(FVector(4.0, 4.0, 4.0)), At(FVector(6.0, 1.0, 1.0)),
+			At(FVector(0.0, 7.0, 0.0)), At(FVector(6.5, 1.0, 1.0)), At(FVector(7.0, 0.0, 0.0)) };
+	}
 }
 }
 
@@ -4780,6 +4833,43 @@ bool FDockingNearestFreePortPicksTheNearestTest::RunTest(const FString& Paramete
 	TestTrue(TEXT("a port is chosen"), Choice.Refusal == StarForge::Docking::EPortRefusal::None);
 	TestEqual(TEXT("the one at 5 m"), Choice.ChosenIndex, 1);
 	TestTrue(TEXT("at 5 m"), FMath::IsNearlyEqual(Choice.ChosenDistance, 5.0, 1e-12));
+	TestEqual(TEXT("runner-up: the one at 60 m, before the chosen in the array"), Choice.RunnerUpIndex, 0);
+	// The array holds the chosen one's and the runner-up's distances too, not only the held ones': a line that
+	// prints from it must find them there.
+	TestTrue(TEXT("the chosen one's and the runner-up's distances in the array: 5 m and 60 m"),
+		Choice.Distances.Num() == 2 && FMath::IsNearlyEqual(Choice.Distances[1], 5.0, 1e-12)
+		&& FMath::IsNearlyEqual(Choice.Distances[0], 60.0, 1e-12));
+
+	// By the origins alone, however each port is turned: the angles are CanDock's business for the port
+	// chosen. The far port one representable step further than the near one, and the turns swapped between
+	// two calls, one port square and the other given Turn(): a choice that weighs any of the angles Turn()
+	// separates picks the far port in one of the two calls.
+	for (int32 Swap = 0; Swap < 2; ++Swap)
+	{
+		StarForge::Docking::FPortCandidate Far;
+		Far.PortWorld = FTransform(Swap == 0 ? FQuat::Identity : Turn(), FVector(std::nextafter(5.0, 6.0), 0.0, 0.0));
+		StarForge::Docking::FPortCandidate Near;
+		Near.PortWorld = FTransform(Swap == 0 ? Turn() : FQuat::Identity, FVector(5.0, 0.0, 0.0));
+		const StarForge::Docking::FPortChoice Turned = StarForge::Docking::SelectNearestFreePort(FromOrigin, { Far, Near });
+		TestTrue(*FString::Printf(TEXT("the near port chosen at its origin's 5 m, %s"),
+				Swap == 0 ? TEXT("it turned and the far one square") : TEXT("it square and the far one turned")),
+			Turned.ChosenIndex == 1 && FMath::IsNearlyEqual(Turned.ChosenDistance, 5.0, 1e-12));
+	}
+
+	// And not by whether CanDock would take a port: a square port 1 m off, which CanDock refuses (its -X and the
+	// request's +X point opposite ways: forward pi, half a turn from nose-on), against one 2 m off turned half a turn
+	// about Z, which CanDock takes (forward and up 0, inside the 3 m window). The near one is chosen.
+	StarForge::Docking::FPortCandidate Facing;
+	Facing.PortWorld = FTransform(FQuat(FVector::UpVector, UE_DOUBLE_PI), FVector(2.0, 0.0, 0.0));
+	const StarForge::Docking::FPortChoice Acceptable = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(1.0, 0.0, 0.0)), Facing });
+	TestTrue(TEXT("the near port chosen at 1 m, though CanDock would refuse it and take the far one"),
+		Acceptable.ChosenIndex == 0 && FMath::IsNearlyEqual(Acceptable.ChosenDistance, 1.0, 1e-12));
+
+	// And by the true distance off the axis, among the six of OffAxisField: the port at (6, 1, 1).
+	const StarForge::Docking::FPortChoice OffAxis = StarForge::Docking::SelectNearestFreePort(FromOrigin, OffAxisField());
+	TestTrue(TEXT("off the axis: of six, the one at (6, 1, 1), sqrt 38 m"),
+		OffAxis.ChosenIndex == 2 && FMath::IsNearlyEqual(OffAxis.ChosenDistance, FMath::Sqrt(38.0), 1e-12));
 	return true;
 }
 
@@ -4794,9 +4884,19 @@ bool FDockingNearestFreePortSkipsTheOccupiedTest::RunTest(const FString& Paramet
 	const StarForge::Docking::FPortChoice Choice = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { At(FVector(5.0, 0.0, 0.0), true), At(FVector(60.0, 0.0, 0.0)) });
 	TestEqual(TEXT("the far free one"), Choice.ChosenIndex, 1);
+	TestTrue(TEXT("a port is chosen, and the held one is not the runner-up"),
+		Choice.Refusal == StarForge::Docking::EPortRefusal::None && Choice.RunnerUpIndex == INDEX_NONE);
 	TestTrue(TEXT("at 60 m"), FMath::IsNearlyEqual(Choice.ChosenDistance, 60.0, 1e-12));
 	// Still measured, so the log line can say why the near one was passed over.
-	TestTrue(TEXT("the held one's distance is reported"), FMath::IsNearlyEqual(Choice.Distances[0], 5.0, 1e-12));
+	TestTrue(TEXT("the held one's distance is reported"),
+		Choice.Distances.Num() == 2 && FMath::IsNearlyEqual(Choice.Distances[0], 5.0, 1e-12));
+
+	// And after the free one: the held port second and nearer, so a filter that stopped at the first port taken
+	// would take it.
+	const StarForge::Docking::FPortChoice HeldAfter = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(60.0, 0.0, 0.0)), At(FVector(5.0, 0.0, 0.0), true) });
+	TestTrue(TEXT("a held port after the free one, though nearer: not taken, not the runner-up"),
+		HeldAfter.ChosenIndex == 0 && HeldAfter.RunnerUpIndex == INDEX_NONE);
 	return true;
 }
 
@@ -4811,8 +4911,22 @@ bool FDockingNearestFreePortRefusesWhenAllOccupiedTest::RunTest(const FString& P
 		FromOrigin, { At(FVector(5.0, 0.0, 0.0), true), At(FVector(60.0, 0.0, 0.0), true) });
 	TestTrue(TEXT("refused: all occupied"), Choice.Refusal == StarForge::Docking::EPortRefusal::AllOccupied);
 	TestEqual(TEXT("no index"), Choice.ChosenIndex, static_cast<int32>(INDEX_NONE));
-	TestTrue(TEXT("both distances reported for the line"),
-		Choice.Distances.Num() == 2 && FMath::IsNearlyEqual(Choice.Distances[1], 60.0, 1e-12));
+	TestTrue(TEXT("both distances reported for the line"), Choice.Distances.Num() == 2
+		&& FMath::IsNearlyEqual(Choice.Distances[0], 5.0, 1e-12)
+		&& FMath::IsNearlyEqual(Choice.Distances[1], 60.0, 1e-12));
+	TestTrue(TEXT("and no runner-up, no tie"), Choice.RunnerUpIndex == INDEX_NONE && !Choice.bTie);
+
+	// Held is held, whether or not it can be placed: every candidate held is "all occupied" even when one has an
+	// origin and another a rotation that is not finite -- among candidates, only free ones are called unmeasurable.
+	StarForge::Docking::FPortCandidate TwistedHeld;
+	TwistedHeld.PortWorld = FTransform(FQuat(NaN, NaN, NaN, NaN), FVector(5.0, 0.0, 0.0));
+	TwistedHeld.bOccupied = true;
+	const StarForge::Docking::FPortChoice HeldBroken = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(NaN, 0.0, 0.0), true), TwistedHeld });
+	TestTrue(TEXT("every port held, one origin and one rotation not finite: all occupied, the distances NaN and 5 m"),
+		HeldBroken.Refusal == StarForge::Docking::EPortRefusal::AllOccupied && HeldBroken.ChosenIndex == INDEX_NONE
+		&& HeldBroken.Distances.Num() == 2 && FMath::IsNaN(HeldBroken.Distances[0])
+		&& FMath::IsNearlyEqual(HeldBroken.Distances[1], 5.0, 1e-12));
 	return true;
 }
 
@@ -4828,6 +4942,27 @@ bool FDockingNearestFreePortRefusesWithNoCandidatesTest::RunTest(const FString& 
 	TestTrue(TEXT("refused: no candidates"), Choice.Refusal == StarForge::Docking::EPortRefusal::NoCandidates);
 	TestEqual(TEXT("no index"), Choice.ChosenIndex, static_cast<int32>(INDEX_NONE));
 	TestEqual(TEXT("no distances"), Choice.Distances.Num(), 0);
+
+	// First in the order of refusals: with nothing to choose from, that is the answer, even for a request that
+	// cannot be placed -- whichever one component of its origin or of its rotation is not finite.
+	for (const FBadOrigin& Bad : OneComponentBadOrigin())
+	{
+		const StarForge::Docking::FPortChoice Nowhere = StarForge::Docking::SelectNearestFreePort(
+			FTransform(Bad.Origin), TArray<StarForge::Docking::FPortCandidate>());
+		TestTrue(*FString::Printf(TEXT("no candidates, said before a request whose origin has %s: no index, no distances"),
+				Bad.Name),
+			Nowhere.Refusal == StarForge::Docking::EPortRefusal::NoCandidates && Nowhere.ChosenIndex == INDEX_NONE
+			&& Nowhere.Distances.Num() == 0);
+	}
+	for (const FBadRotation& Bad : OneComponentBad())
+	{
+		const StarForge::Docking::FPortChoice TwistedNowhere = StarForge::Docking::SelectNearestFreePort(
+			FTransform(Bad.Rotation, FVector::ZeroVector), TArray<StarForge::Docking::FPortCandidate>());
+		TestTrue(*FString::Printf(TEXT("no candidates, said before a request whose rotation has %s alone: no index, no distances"),
+				Bad.Name),
+			TwistedNowhere.Refusal == StarForge::Docking::EPortRefusal::NoCandidates && TwistedNowhere.ChosenIndex == INDEX_NONE
+			&& TwistedNowhere.Distances.Num() == 0);
+	}
 	return true;
 }
 
@@ -4846,10 +4981,70 @@ bool FDockingNearestFreePortTieGoesToTheLowerIndexTest::RunTest(const FString& P
 		FTransform(FVector(3000.0, 400.0, -265.0)),
 		{ At(FVector(0.0, -1810.0, -275.0)), At(FVector(6000.0, -1810.0, -275.0)) });
 	TestEqual(TEXT("the lower index"), Choice.ChosenIndex, 0);
+	TestTrue(TEXT("a port is chosen on a tie"), Choice.Refusal == StarForge::Docking::EPortRefusal::None);
 	TestTrue(TEXT("a tie, said"), Choice.bTie);
 	TestEqual(TEXT("the other is the runner-up"), Choice.RunnerUpIndex, 1);
 	TestTrue(TEXT("and its distance equals the chosen one exactly"), Choice.RunnerUpDistance == Choice.ChosenDistance);
 	TestTrue(TEXT("sqrt(13 884 200) cm, that is 37.26 m"), FMath::IsNearlyEqual(Choice.ChosenDistance, FMath::Sqrt(13884200.0), 1e-9));
+
+	// And however the two are turned: a rotation does not break an exact tie. N6's ports, one square and one
+	// given Turn(), swapped between two calls.
+	for (int32 Swap = 0; Swap < 2; ++Swap)
+	{
+		StarForge::Docking::FPortCandidate Lower;
+		Lower.PortWorld = FTransform(Swap == 0 ? Turn() : FQuat::Identity, FVector(0.0, -1810.0, -275.0));
+		StarForge::Docking::FPortCandidate Higher;
+		Higher.PortWorld = FTransform(Swap == 0 ? FQuat::Identity : Turn(), FVector(6000.0, -1810.0, -275.0));
+		const StarForge::Docking::FPortChoice Turned = StarForge::Docking::SelectNearestFreePort(
+			FTransform(FVector(3000.0, 400.0, -265.0)), { Lower, Higher });
+		TestTrue(*FString::Printf(TEXT("N6 with %s: the lower index chosen, a tie said, the other the runner-up"),
+				Swap == 0 ? TEXT("the lower port turned") : TEXT("the higher port turned")),
+			Turned.Refusal == StarForge::Docking::EPortRefusal::None && Turned.ChosenIndex == 0 && Turned.bTie
+			&& Turned.RunnerUpIndex == 1);
+	}
+
+	// And no tolerance: a port one representable step nearer, at the higher index, is the nearer one. An
+	// "almost equal" in the choice would keep index 0; in the flag, it would call this a tie.
+	const StarForge::Docking::FPortChoice Step = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(5.0, 0.0, 0.0)), At(FVector(std::nextafter(5.0, 0.0), 0.0, 0.0)) });
+	TestEqual(TEXT("one step nearer is the nearer"), Step.ChosenIndex, 1);
+	TestFalse(TEXT("and no tie is said"), Step.bTie);
+
+	// A tie needs another port: one alone at the request's own origin, 0 m off, makes none, though with no
+	// runner-up the runner-up's distance keeps its default 0.
+	const StarForge::Docking::FPortChoice Alone = StarForge::Docking::SelectNearestFreePort(FromOrigin, { At(FVector::ZeroVector) });
+	TestTrue(TEXT("a port alone is chosen, with no runner-up and no tie, even at 0 m"),
+		Alone.Refusal == StarForge::Docking::EPortRefusal::None && Alone.ChosenIndex == 0 && Alone.RunnerUpIndex == INDEX_NONE
+		&& !Alone.bTie);
+
+	// And another port that could also be chosen: a held one and one whose rotation is not finite, both at
+	// exactly the chosen distance, make no tie.
+	StarForge::Docking::FPortCandidate TwistedAtFive;
+	TwistedAtFive.PortWorld = FTransform(FQuat(NaN, NaN, NaN, NaN), FVector(5.0, 0.0, 0.0));
+	const StarForge::Docking::FPortChoice Unequal = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(5.0, 0.0, 0.0)), At(FVector(5.0, 0.0, 0.0), true), TwistedAtFive });
+	TestTrue(TEXT("the free one chosen; a held port and an unplaceable one at its distance: no runner-up, no tie"),
+		Unequal.Refusal == StarForge::Docking::EPortRefusal::None && Unequal.ChosenIndex == 0
+		&& Unequal.RunnerUpIndex == INDEX_NONE && !Unequal.bTie);
+
+	// And an exact tie between ports that differ in each of the eight measures OffAxisField names: one at (3, 4, 0),
+	// then one 5 m up, both exactly 5 m off. A tie taken by any of those measures is not said here, and a choice by
+	// X, Y, XY or the sum takes the higher index.
+	const StarForge::Docking::FPortChoice Corner = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(3.0, 4.0, 0.0)), At(FVector(0.0, 0.0, 5.0)) });
+	TestTrue(TEXT("an exact tie, (3, 4, 0) against 5 m up: the lower index chosen, a tie said, the other the runner-up"),
+		Corner.Refusal == StarForge::Docking::EPortRefusal::None && Corner.ChosenIndex == 0 && Corner.bTie
+		&& Corner.RunnerUpIndex == 1);
+
+	// And not broken by whether CanDock would take a port: two ports exactly 2 m off, the lower index square, which
+	// CanDock refuses (forward pi), the higher turned half a turn about Z, which it takes (forward and up 0, inside
+	// the 3 m window). The lower index is chosen.
+	StarForge::Docking::FPortCandidate FacingTie;
+	FacingTie.PortWorld = FTransform(FQuat(FVector::UpVector, UE_DOUBLE_PI), FVector(0.0, 2.0, 0.0));
+	const StarForge::Docking::FPortChoice Docked = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(2.0, 0.0, 0.0)), FacingTie });
+	TestTrue(TEXT("an exact tie at 2 m: the lower index chosen though CanDock would take only the higher, a tie said"),
+		Docked.ChosenIndex == 0 && Docked.bTie && Docked.RunnerUpIndex == 1);
 	return true;
 }
 
@@ -4860,14 +5055,67 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDockingNearestFreePortReportsTheRunnerUpTest,
 bool FDockingNearestFreePortReportsTheRunnerUpTest::RunTest(const FString& Parameters)
 {
 	using namespace PortSelectionTests;
-	// The second number in the log is the next FREE port: the held one at 10 m is not where the ship
-	// would go next, and naming it would send a pilot to a port he cannot take.
+	// The second number for the log is the next FREE port that could also be chosen: the held one at 10 m
+	// is not where the ship would go next, and naming it would send a pilot to a port he cannot take.
 	const StarForge::Docking::FPortChoice Choice = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { At(FVector(5.0, 0.0, 0.0)), At(FVector(10.0, 0.0, 0.0), true), At(FVector(60.0, 0.0, 0.0)) });
 	TestEqual(TEXT("chosen: the one at 5 m"), Choice.ChosenIndex, 0);
 	TestEqual(TEXT("runner-up: the free one at 60 m"), Choice.RunnerUpIndex, 2);
 	TestTrue(TEXT("at 60 m"), FMath::IsNearlyEqual(Choice.RunnerUpDistance, 60.0, 1e-12));
 	TestFalse(TEXT("not a tie"), Choice.bTie);
+
+	// By distance, not by order: of three other free ports the nearest is the runner-up, though it is neither
+	// the first nor the last of them and comes before the chosen one.
+	const StarForge::Docking::FPortChoice Order = StarForge::Docking::SelectNearestFreePort(FromOrigin,
+		{ At(FVector(80.0, 0.0, 0.0)), At(FVector(60.0, 0.0, 0.0)), At(FVector(90.0, 0.0, 0.0)), At(FVector(5.0, 0.0, 0.0)) });
+	TestTrue(TEXT("chosen the one at 5 m, last; runner-up the nearest of the other three, the one at 60 m"),
+		Order.ChosenIndex == 3 && Order.RunnerUpIndex == 1);
+	// And every free port's distance in the array, not only the chosen one's and the runner-up's.
+	TestTrue(TEXT("every free port's distance in the array: 80, 60, 90 and 5 m"),
+		Order.Distances.Num() == 4 && FMath::IsNearlyEqual(Order.Distances[0], 80.0, 1e-12)
+		&& FMath::IsNearlyEqual(Order.Distances[1], 60.0, 1e-12) && FMath::IsNearlyEqual(Order.Distances[2], 90.0, 1e-12)
+		&& FMath::IsNearlyEqual(Order.Distances[3], 5.0, 1e-12));
+
+	// And by distance alone, however the other two are turned: the angles are not the runner-up's business
+	// either. Ports at 60 m and one representable step further, one square and one given Turn(), swapped
+	// between two calls, the further one first.
+	for (int32 Swap = 0; Swap < 2; ++Swap)
+	{
+		StarForge::Docking::FPortCandidate Further;
+		Further.PortWorld = FTransform(Swap == 0 ? FQuat::Identity : Turn(), FVector(std::nextafter(60.0, 61.0), 0.0, 0.0));
+		StarForge::Docking::FPortCandidate Next;
+		Next.PortWorld = FTransform(Swap == 0 ? Turn() : FQuat::Identity, FVector(60.0, 0.0, 0.0));
+		const StarForge::Docking::FPortChoice Turned = StarForge::Docking::SelectNearestFreePort(
+			FromOrigin, { Further, At(FVector(5.0, 0.0, 0.0)), Next });
+		TestTrue(*FString::Printf(TEXT("runner-up: the one at 60 m, %s"),
+				Swap == 0 ? TEXT("it turned and the further one square") : TEXT("it square and the further one turned")),
+			Turned.ChosenIndex == 1 && Turned.RunnerUpIndex == 2 && FMath::IsNearlyEqual(Turned.RunnerUpDistance, 60.0, 1e-12));
+	}
+
+	// And by the true distance off the axis, among the six of OffAxisField: the port at (6.5, 1, 1).
+	const StarForge::Docking::FPortChoice OffAxis = StarForge::Docking::SelectNearestFreePort(FromOrigin, OffAxisField());
+	TestTrue(TEXT("runner-up off the axis: of the five others, the one at (6.5, 1, 1), sqrt 44.25 m"),
+		OffAxis.ChosenIndex == 2 && OffAxis.RunnerUpIndex == 4
+		&& FMath::IsNearlyEqual(OffAxis.RunnerUpDistance, FMath::Sqrt(44.25), 1e-12));
+
+	// And whatever stands after it: a held port and one whose rotation is not finite, both at 10 m and so nearer than
+	// the runner-up at 60 m, come after it in the array, so a filter that stopped at the first runner-up taken would
+	// take one of them.
+	StarForge::Docking::FPortCandidate TwistedAtTen;
+	TwistedAtTen.PortWorld = FTransform(FQuat(NaN, NaN, NaN, NaN), FVector(10.0, 0.0, 0.0));
+	const StarForge::Docking::FPortChoice After = StarForge::Docking::SelectNearestFreePort(FromOrigin,
+		{ At(FVector(5.0, 0.0, 0.0)), At(FVector(60.0, 0.0, 0.0)), At(FVector(10.0, 0.0, 0.0), true), TwistedAtTen });
+	TestTrue(TEXT("runner-up: the free one at 60 m, though a held port and an unplaceable one at 10 m come after it"),
+		After.ChosenIndex == 0 && After.RunnerUpIndex == 1 && !After.bTie);
+
+	// And not by whether CanDock would take it: of the two others, the square port at 2 m, which CanDock refuses, is
+	// the runner-up, not the one 2.5 m off turned half a turn about Z, which it takes.
+	StarForge::Docking::FPortCandidate FacingNext;
+	FacingNext.PortWorld = FTransform(FQuat(FVector::UpVector, UE_DOUBLE_PI), FVector(0.0, 2.5, 0.0));
+	const StarForge::Docking::FPortChoice Second = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(1.0, 0.0, 0.0)), At(FVector(2.0, 0.0, 0.0)), FacingNext });
+	TestTrue(TEXT("runner-up: the square port at 2 m, though CanDock would take only the one at 2.5 m"),
+		Second.ChosenIndex == 0 && Second.RunnerUpIndex == 1);
 	return true;
 }
 
@@ -4882,16 +5130,40 @@ bool FDockingNearestFreePortNeverChoosesTheUnmeasurableTest::RunTest(const FStri
 	const StarForge::Docking::FPortChoice Finite = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { At(FVector(NaN, 0.0, 0.0)), At(FVector(60.0, 0.0, 0.0)) });
 	TestEqual(TEXT("a port nobody can place is passed over"), Finite.ChosenIndex, 1);
+	TestEqual(TEXT("and not named the runner-up"), Finite.RunnerUpIndex, static_cast<int32>(INDEX_NONE));
+	TestTrue(TEXT("its distance NaN, not a calm number"), Finite.Distances.Num() == 2 && FMath::IsNaN(Finite.Distances[0]));
+
+	// An origin not finite in any one component, NaN or infinite, is passed over and is not the runner-up, and its
+	// distance is NaN, not infinity: one value for a distance not measured, as the header says.
+	for (const FBadOrigin& Bad : OneComponentBadOrigin())
+	{
+		const StarForge::Docking::FPortChoice Far = StarForge::Docking::SelectNearestFreePort(
+			FromOrigin, { At(Bad.Origin), At(FVector(60.0, 0.0, 0.0)) });
+		TestTrue(*FString::Printf(TEXT("an origin with %s: passed over, the other chosen, not the runner-up, its distance NaN"),
+				Bad.Name),
+			Far.Refusal == StarForge::Docking::EPortRefusal::None && Far.ChosenIndex == 1 && Far.RunnerUpIndex == INDEX_NONE
+			&& Far.Distances.Num() == 2 && FMath::IsNaN(Far.Distances[0]));
+	}
 
 	const StarForge::Docking::FPortChoice None = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { At(FVector(NaN, 0.0, 0.0)), At(FVector(0.0, NaN, 0.0)) });
 	TestTrue(TEXT("every free one unmeasurable: refused as unmeasurable"),
 		None.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable && None.ChosenIndex == INDEX_NONE);
+	TestTrue(TEXT("and both distances NaN, neither origin being finite"),
+		None.Distances.Num() == 2 && FMath::IsNaN(None.Distances[0]) && FMath::IsNaN(None.Distances[1]));
 
 	const StarForge::Docking::FPortChoice HeldAndBroken = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { At(FVector(NaN, 0.0, 0.0)), At(FVector(5.0, 0.0, 0.0), true) });
 	TestTrue(TEXT("the only free one unmeasurable, the other held: unmeasurable"),
 		HeldAndBroken.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable);
+	TestTrue(TEXT("and the held one's distance is reported all the same"),
+		HeldAndBroken.Distances.Num() == 2 && FMath::IsNearlyEqual(HeldAndBroken.Distances[1], 5.0, 1e-12));
+
+	// A held port's distance keeps the same rule: an origin not finite gives NaN, held or not.
+	const StarForge::Docking::FPortChoice HeldFar = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(std::numeric_limits<double>::infinity(), 0.0, 0.0), true), At(FVector(60.0, 0.0, 0.0)) });
+	TestTrue(TEXT("a held port with an infinite origin: its distance NaN"),
+		HeldFar.ChosenIndex == 1 && HeldFar.Distances.Num() == 2 && FMath::IsNaN(HeldFar.Distances[0]));
 
 	// A sound origin and a rotation nobody can read: CanDock refuses its NaN angles for ever (the
 	// review's N35), so a choice by distance alone would send the ship to it while a healthy port
@@ -4901,6 +5173,37 @@ bool FDockingNearestFreePortNeverChoosesTheUnmeasurableTest::RunTest(const FStri
 	const StarForge::Docking::FPortChoice Rotated = StarForge::Docking::SelectNearestFreePort(
 		FromOrigin, { Twisted, At(FVector(60.0, 0.0, 0.0)) });
 	TestEqual(TEXT("a port whose rotation is not finite is passed over"), Rotated.ChosenIndex, 1);
+	TestEqual(TEXT("and not named the runner-up either"), Rotated.RunnerUpIndex, static_cast<int32>(INDEX_NONE));
+	TestTrue(TEXT("its distance measured all the same: its origin is sound"),
+		Rotated.Distances.Num() == 2 && FMath::IsNearlyEqual(Rotated.Distances[0], 5.0, 1e-12));
+
+	// And after a healthy one: the same port second and nearer, so a filter that stopped at the first port taken
+	// would take it.
+	const StarForge::Docking::FPortChoice RotatedAfter = StarForge::Docking::SelectNearestFreePort(
+		FromOrigin, { At(FVector(60.0, 0.0, 0.0)), Twisted });
+	TestTrue(TEXT("a port whose rotation is not finite, after the chosen one and nearer: not taken, not the runner-up"),
+		RotatedAfter.ChosenIndex == 0 && RotatedAfter.RunnerUpIndex == INDEX_NONE);
+
+	// And every free one unmeasurable by its rotation alone, both at sound origins.
+	StarForge::Docking::FPortCandidate TwistedFar;
+	TwistedFar.PortWorld = FTransform(FQuat(NaN, NaN, NaN, NaN), FVector(60.0, 0.0, 0.0));
+	const StarForge::Docking::FPortChoice Unturnable = StarForge::Docking::SelectNearestFreePort(FromOrigin, { Twisted, TwistedFar });
+	TestTrue(TEXT("every free one unmeasurable by its rotation: refused as unmeasurable"),
+		Unturnable.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable && Unturnable.ChosenIndex == INDEX_NONE);
+	TestTrue(TEXT("and their distances reported all the same, their origins being sound: 5 m and 60 m"),
+		Unturnable.Distances.Num() == 2 && FMath::IsNearlyEqual(Unturnable.Distances[0], 5.0, 1e-12)
+		&& FMath::IsNearlyEqual(Unturnable.Distances[1], 60.0, 1e-12));
+
+	// Any one component not finite is enough.
+	for (const FBadRotation& Bad : OneComponentBad())
+	{
+		StarForge::Docking::FPortCandidate Partly;
+		Partly.PortWorld = FTransform(Bad.Rotation, FVector(5.0, 0.0, 0.0));
+		const StarForge::Docking::FPortChoice PartChoice =
+			StarForge::Docking::SelectNearestFreePort(FromOrigin, { Partly, At(FVector(60.0, 0.0, 0.0)) });
+		TestTrue(*FString::Printf(TEXT("a rotation with %s alone: passed over, and not the runner-up"), Bad.Name),
+			PartChoice.ChosenIndex == 1 && PartChoice.RunnerUpIndex == INDEX_NONE);
+	}
 	return true;
 }
 
@@ -4929,6 +5232,51 @@ bool FDockingNearestFreePortRefusesAnUnmeasurableRequestTest::RunTest(const FStr
 		FTransform(FQuat(NaN, NaN, NaN, NaN), FVector::ZeroVector), { At(FVector(5.0, 0.0, 0.0)) });
 	TestTrue(TEXT("a request whose rotation is not finite is unmeasurable"),
 		Twisted.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable);
+	// Its origin is sound, so a distance could be measured from it; refused first, none is.
+	TestTrue(TEXT("and nothing is measured: the distance stays NaN"),
+		Twisted.Distances.Num() == 1 && FMath::IsNaN(Twisted.Distances[0]));
+	TestEqual(TEXT("and nothing is chosen"), Twisted.ChosenIndex, static_cast<int32>(INDEX_NONE));
+
+	// An origin not finite in any one component, NaN or infinite: refused before anything is measured, so no port
+	// is chosen, none is the runner-up, and every distance is NaN -- with the ports free, and with every one held,
+	// where the answer is not "all occupied".
+	for (const FBadOrigin& Bad : OneComponentBadOrigin())
+	{
+		for (const bool bHeld : { false, true })
+		{
+			const StarForge::Docking::FPortChoice Nowhere = StarForge::Docking::SelectNearestFreePort(
+				FTransform(Bad.Origin), { At(FVector(5.0, 0.0, 0.0), bHeld), At(FVector(60.0, 0.0, 0.0), bHeld) });
+			TestTrue(*FString::Printf(TEXT("a request with its origin %s, %s: unmeasurable, nothing chosen, every distance NaN"),
+					Bad.Name, bHeld ? TEXT("every port held") : TEXT("the ports free")),
+				Nowhere.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable && Nowhere.ChosenIndex == INDEX_NONE
+				&& Nowhere.RunnerUpIndex == INDEX_NONE && !Nowhere.bTie && Nowhere.Distances.Num() == 2
+				&& FMath::IsNaN(Nowhere.Distances[0]) && FMath::IsNaN(Nowhere.Distances[1]));
+		}
+	}
+
+	// A request whose rotation is not finite, with every port held: unmeasurable still, not "all occupied", and
+	// every distance NaN.
+	const StarForge::Docking::FPortChoice TwistedAndFull = StarForge::Docking::SelectNearestFreePort(
+		FTransform(FQuat(NaN, NaN, NaN, NaN), FVector::ZeroVector),
+		{ At(FVector(5.0, 0.0, 0.0), true), At(FVector(60.0, 0.0, 0.0), true) });
+	TestTrue(TEXT("a twisted request with every port held: unmeasurable, nothing chosen, every distance NaN"),
+		TwistedAndFull.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable && TwistedAndFull.ChosenIndex == INDEX_NONE
+		&& TwistedAndFull.Distances.Num() == 2
+		&& FMath::IsNaN(TwistedAndFull.Distances[0]) && FMath::IsNaN(TwistedAndFull.Distances[1]));
+
+	// One component is enough for the request's rotation too, each in turn, with the port free and with it held.
+	for (const FBadRotation& Bad : OneComponentBad())
+	{
+		for (const bool bHeld : { false, true })
+		{
+			const StarForge::Docking::FPortChoice Partly = StarForge::Docking::SelectNearestFreePort(
+				FTransform(Bad.Rotation, FVector::ZeroVector), { At(FVector(5.0, 0.0, 0.0), bHeld) });
+			TestTrue(*FString::Printf(TEXT("a request whose rotation has %s alone, %s: unmeasurable, nothing chosen, its distance NaN"),
+					Bad.Name, bHeld ? TEXT("the port held") : TEXT("the port free")),
+				Partly.Refusal == StarForge::Docking::EPortRefusal::Unmeasurable && Partly.ChosenIndex == INDEX_NONE
+				&& Partly.Distances.Num() == 1 && FMath::IsNaN(Partly.Distances[0]));
+		}
+	}
 	return true;
 }
 ```
@@ -5004,8 +5352,8 @@ grep -a "error C" Saved/Task14Logs/build-red.txt | grep -vc "PortSelectionTest.c
 	 * that is not finite); every candidate held; every free candidate unmeasurable. A candidate whose
 	 * origin or rotation is not finite is never chosen: one with a sound origin and a NaN rotation is a
 	 * sound distance away and refused by CanDock for ever (the review's N35). Lengths in the caller's
-	 * unit, as everywhere in this file; the game passes centimetres and converts the distances to metres
-	 * once, for the log.
+	 * unit, as everywhere in this file; spec 7.2 has the game pass centimetres and convert the distances
+	 * to metres once, for the log.
 	 */
 	STARFORGECORE_API FPortChoice SelectNearestFreePort(
 		const FTransform& RequestingPortWorld, const TArray<FPortCandidate>& Candidates);
@@ -5144,12 +5492,13 @@ and occupancy, as a pure function under tests. The station kit brings it forward
 from stage 7: on stations that do not move, the rule can be tried on its own.
 
 It returns the choice and everything the log needs: the distance to every
-candidate, held ones included, once the request can be placed, so a line can
-say why the nearest was passed over; the next free port, not merely the next;
-and a tie flag. Exact ties go to the lower index of a deterministic order, and
-there is no tolerance for almost-equal, because nothing exists to derive one
-from. A port nobody can place is never chosen, and a ship that cannot be placed
-is told so before it is told the ports are full.
+candidate with a finite origin, held ones included, once the request can be
+placed, so a line can say why the nearest was passed over; the next free port
+that could also be chosen, not merely the next; and a tie flag. Exact ties go
+to the lower index of a deterministic order, and there is no tolerance for
+almost-equal, because nothing exists to derive one from. A port nobody can
+place is never chosen, and a ship that cannot be placed is told so before it
+is told the ports are full.
 MSG
 ```
 
@@ -5163,10 +5512,12 @@ cp Saved/Mutants/task14/DockingMath.h Source/StarForgeCore/Public/DockingMath.h
 cmp Saved/Mutants/task14/DockingMath.cpp Source/StarForgeCore/Private/DockingMath.cpp && cmp Saved/Mutants/task14/DockingMath.h Source/StarForgeCore/Public/DockingMath.h && echo restored
 ```
 
+В таблице «первый цикл» — цикл выбора, «второй» — цикл второго числа; цикл, который заполняет `Distances`, назван циклом измерения.
+
 | № | Мутант | Что написать вместо | Кто обязан упасть |
 |---|---|---|---|
-| P1 | возвращать дальний | в первом цикле выбора `Choice.Distances[i] > Choice.ChosenDistance` | `NearestFreePortPicksTheNearest` |
-| P2 | снята проверка занятости | `bAnyFree = true;` вместо `bAnyFree \|= …`, и убрать `Candidates[i].bOccupied \|\|` из обоих циклов | `NearestFreePortSkipsTheOccupied`, `NearestFreePortRefusesWhenAllOccupied` |
+| P1 | возвращать дальний | в первом цикле выбора `Choice.Distances[i] > Choice.ChosenDistance` | `NearestFreePortPicksTheNearest`, `NearestFreePortReportsTheRunnerUp` |
+| P2 | снята проверка занятости | `bAnyFree = true;` вместо `bAnyFree \|= …`, и убрать `Candidates[i].bOccupied \|\|` из первого и второго циклов | `NearestFreePortSkipsTheOccupied`, `NearestFreePortRefusesWhenAllOccupied` |
 | P3 | пустой массив даёт индекс 0 | в ветке `IsEmpty()`: `Choice.Refusal = EPortRefusal::None; Choice.ChosenIndex = 0;` | `NearestFreePortRefusesWithNoCandidates` |
 | P4 | ничья к большему индексу | `Choice.Distances[i] <= Choice.ChosenDistance` в первом цикле | `NearestFreePortTieGoesToTheLowerIndex` |
 | P5 | «второе число» — следующий вообще | убрать `Candidates[i].bOccupied \|\|` только из второго цикла | `NearestFreePortReportsTheRunnerUp` |
@@ -5174,6 +5525,60 @@ cmp Saved/Mutants/task14/DockingMath.cpp Source/StarForgeCore/Private/DockingMat
 | P7 | снята конечность кандидата | убрать `\|\| !IsPlaceable(Candidates[i].PortWorld)` из первого цикла | `NearestFreePortNeverChoosesTheUnmeasurable` |
 | P8 | снята конечность просящего | удалить блок `if (!IsPlaceable(RequestingPortWorld)) { … }` | `NearestFreePortRefusesAnUnmeasurableRequest` |
 | P9 | поворот не проверяется (добавлен 2026-10-14, поправка П6) | тело `IsPlaceable` — `return IsFiniteVector(Port.GetLocation());` | `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P10 | «второе число» — и неизмеримый (P10–P41 добавлены 2026-11-23, P42–P55 — 2026-11-24, P56–P60 — 2026-11-25, P61–P63 — 2026-12-07, поправка П34) | убрать `\|\| !IsPlaceable(Candidates[i].PortWorld)` только из второго цикла | `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortTieGoesToTheLowerIndex` |
+| P11 | неизмеренное расстояние — ноль | `Choice.Distances.Init(0.0, Candidates.Num());` | `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P12 | расстояние и до бесконечного начала | в цикле измерения убрать `if (IsFiniteVector(To))`, присваивание оставить | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P13 | допуск во флаге ничьей | `FMath::IsNearlyEqual(Choice.RunnerUpDistance, Choice.ChosenDistance)` вместо `Choice.RunnerUpDistance == Choice.ChosenDistance` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P14 | допуск в выборе | в первом цикле `(Choice.Distances[i] < Choice.ChosenDistance && !FMath::IsNearlyEqual(Choice.Distances[i], Choice.ChosenDistance))` вместо `Choice.Distances[i] < Choice.ChosenDistance` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P15 | меряет до проверки просящего | блок `if (!IsPlaceable(RequestingPortWorld)) { … }` перенести за цикл измерения, перед `if (!bAnyFree)` | `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P16 | «неизмерим» раньше «кандидатов нет» | блок `if (!IsPlaceable(RequestingPortWorld)) { … }` перенести сразу над `if (Candidates.IsEmpty())`, после `Choice.Distances.Init(…)` | `NearestFreePortRefusesWithNoCandidates` |
+| P17 | угол в расстоянии | в цикле измерения `Choice.Distances[i] = FVector::Dist(From, To) + RequestingPortWorld.GetRotation().AngularDistance(Candidates[i].PortWorld.GetRotation());` | `NearestFreePortPicksTheNearest` |
+| P18 | мерит только тех, кого можно поставить | в цикле измерения `if (IsPlaceable(Candidates[i].PortWorld))` вместо `if (IsFiniteVector(To))` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P19 | ничья без второго числа | `Choice.bTie = Choice.RunnerUpDistance == Choice.ChosenDistance;` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P20 | отказ по неизмеримым свободным без расстояний | `Choice.Distances.Reset();` первой строкой ветки `if (Choice.ChosenIndex == INDEX_NONE)`, что идёт за первым циклом | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P21 | поворот по одной компоненте | в `IsPlaceable` от поворота оставить только `FMath::IsFinite(Rotation.X)` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P22 | второе число — первый попавшийся | во втором цикле `if (Choice.RunnerUpIndex == INDEX_NONE)` вместо `if (Choice.RunnerUpIndex == INDEX_NONE \|\| Choice.Distances[i] < Choice.RunnerUpDistance)` | `NearestFreePortReportsTheRunnerUp` |
+| P23 | угол в сравнении выбора | в первом цикле `Choice.Distances[i] + RequestingPortWorld.GetRotation().AngularDistance(Candidates[i].PortWorld.GetRotation()) < Choice.ChosenDistance + RequestingPortWorld.GetRotation().AngularDistance(Candidates[Choice.ChosenIndex].PortWorld.GetRotation())` вместо `Choice.Distances[i] < Choice.ChosenDistance`; расстояние в `Distances` остаётся чистым | `NearestFreePortPicksTheNearest` |
+| P24 | второе число — последний попавшийся | во втором цикле убрать строку `if (Choice.RunnerUpIndex == INDEX_NONE \|\| Choice.Distances[i] < Choice.RunnerUpDistance)`, блок под ней оставить | `NearestFreePortReportsTheRunnerUp` |
+| P25 | мерит только свободных | в цикле измерения `if (!Candidates[i].bOccupied && IsFiniteVector(To))` вместо `if (IsFiniteVector(To))` | `NearestFreePortSkipsTheOccupied`, `NearestFreePortRefusesWhenAllOccupied`, `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P26 | поворот — на NaN, а не на конечность | в `IsPlaceable` `!FMath::IsNaN(…)` вместо `FMath::IsFinite(…)` у всех четырёх компонент поворота | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P27 | молчаливая ничья | `Choice.bTie = false;` вместо `Choice.bTie = Choice.RunnerUpIndex != INDEX_NONE && Choice.RunnerUpDistance == Choice.ChosenDistance;` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P28 | выбор без `None` | убрать строку `Choice.Refusal = EPortRefusal::None;` перед возвратом выбора | `NearestFreePortPicksTheNearest` |
+| P29 | второе число — только после выбранного | второй цикл начинать с `i = Choice.ChosenIndex + 1` вместо `i = 0` | `NearestFreePortPicksTheNearest`, `NearestFreePortReportsTheRunnerUp` |
+| P30 | углы `CanDock` в сравнении выбора | в первом цикле к обеим сторонам `<` прибавить половину суммы `ForwardAngleRad + UpAngleRad` из `ComputeDockingApproach(RequestingPortWorld, <порт кандидата>, 0.0)` — своего кандидата и выбранного; расстояние в `Distances` остаётся чистым | `NearestFreePortPicksTheNearest` |
+| P31 | угол в сравнении второго числа | во втором цикле `Choice.Distances[i] + RequestingPortWorld.GetRotation().AngularDistance(Candidates[i].PortWorld.GetRotation()) < Choice.RunnerUpDistance + RequestingPortWorld.GetRotation().AngularDistance(Candidates[Choice.RunnerUpIndex].PortWorld.GetRotation())` вместо `Choice.Distances[i] < Choice.RunnerUpDistance` | `NearestFreePortReportsTheRunnerUp` |
+| P32 | ничья решается поворотом | в первом цикле при равных расстояниях брать кандидата с меньшим `AngularDistance` до просящего: `(Choice.Distances[i] < Choice.ChosenDistance \|\| (Choice.Distances[i] == Choice.ChosenDistance && <угол кандидата> < <угол выбранного>))` вместо `Choice.Distances[i] < Choice.ChosenDistance` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P33 | конечность начала — по одной `X` | в цикле измерения `if (FMath::IsFinite(To.X))` вместо `if (IsFiniteVector(To))` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P34 | второе число без расстояния | во втором цикле убрать строку `Choice.RunnerUpDistance = Choice.Distances[i];` | `NearestFreePortTieGoesToTheLowerIndex`, `NearestFreePortReportsTheRunnerUp` |
+| P35 | квадрат расстояния | в цикле измерения `FVector::DistSquared(From, To)` вместо `FVector::Dist(From, To)` | `NearestFreePortPicksTheNearest`, `NearestFreePortTieGoesToTheLowerIndex` |
+| P36 | расстояний на одно больше | `Choice.Distances.Init(std::numeric_limits<double>::quiet_NaN(), Candidates.Num() + 1);` | `NearestFreePortRefusesWithNoCandidates` |
+| P37 | выбор по конечному расстоянию, когда исправных нет | сразу после первого цикла, если ничего не выбрано, выбрать ближайшего свободного с конечным расстоянием: `if (Choice.ChosenIndex == INDEX_NONE) for (…) if (!Candidates[i].bOccupied && FMath::IsFinite(Choice.Distances[i]) && (Choice.ChosenIndex == INDEX_NONE \|\| Choice.Distances[i] < Choice.ChosenDistance)) { … }` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P38 | поворот: X, Y и Z — на NaN, W — на конечность | в `IsPlaceable` `!FMath::IsNaN(…)` вместо `FMath::IsFinite(…)` у `X`, `Y` и `Z` поворота, у `W` оставить | `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P39 | начало просящего — по одной `X` | `if (!FMath::IsFinite(From.X) \|\| !IsPlaceable(FTransform(RequestingPortWorld.GetRotation())))` вместо `if (!IsPlaceable(RequestingPortWorld))` | `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P40 | поворот просящего — после «все заняты» | проверку просящего свести к `if (!IsFiniteVector(From))`, а сразу за блоком `if (!bAnyFree) { … }` отказать `Unmeasurable` при `!IsPlaceable(RequestingPortWorld)`, заполнив `Distances` NaN | `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P41 | начало просящего — после измерения | проверку просящего свести к `if (!IsPlaceable(FTransform(RequestingPortWorld.GetRotation())))`, а `if (!IsFiniteVector(From)) { Choice.Refusal = EPortRefusal::Unmeasurable; return Choice; }` — без заполнения `Distances` NaN, в отличие от P40 и P49, — поставить за цикл измерения, перед `if (!bAnyFree)` | `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P42 | поворот просящего — раньше «кандидатов нет» | сразу после `Choice.Distances.Init(…)` отказать `Unmeasurable` при `!IsPlaceable(FTransform(RequestingPortWorld.GetRotation()))` | `NearestFreePortRefusesWithNoCandidates` |
+| P43 | второе число: начало — по одной `X` | во втором цикле `!FMath::IsFinite(Candidates[i].PortWorld.GetLocation().X) \|\| !IsPlaceable(FTransform(Candidates[i].PortWorld.GetRotation()))` вместо `!IsPlaceable(Candidates[i].PortWorld)` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P44 | выбор по расстоянию в XY | в первом цикле `FVector::DistXY(From, Candidates[i].PortWorld.GetLocation()) < FVector::DistXY(From, Candidates[Choice.ChosenIndex].PortWorld.GetLocation())` вместо `Choice.Distances[i] < Choice.ChosenDistance` | `NearestFreePortPicksTheNearest` |
+| P45 | занятых мерить без проверки конечности | в цикле измерения `if (Candidates[i].bOccupied \|\| IsFiniteVector(To))` вместо `if (IsFiniteVector(To))` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P46 | второе число по расстоянию в XY | во втором цикле `FVector::DistXY(From, Candidates[i].PortWorld.GetLocation()) < FVector::DistXY(From, Candidates[Choice.RunnerUpIndex].PortWorld.GetLocation())` вместо `Choice.Distances[i] < Choice.RunnerUpDistance` | `NearestFreePortReportsTheRunnerUp` |
+| P47 | без второго числа — `Unmeasurable` | `Choice.Refusal = Choice.RunnerUpIndex == INDEX_NONE ? EPortRefusal::Unmeasurable : EPortRefusal::None;` вместо `Choice.Refusal = EPortRefusal::None;` | `NearestFreePortSkipsTheOccupied`, `NearestFreePortTieGoesToTheLowerIndex`, `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P48 | ничья — `AllOccupied` | `Choice.Refusal = Choice.bTie ? EPortRefusal::AllOccupied : EPortRefusal::None;` вместо `Choice.Refusal = EPortRefusal::None;` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P49 | просящий до «все заняты» — по одной `X` | проверку просящего свести к `if (!FMath::IsFinite(From.X) \|\| !FMath::IsFinite(RequestingPortWorld.GetRotation().X))`, а сразу за блоком `if (!bAnyFree) { … }` отказать `Unmeasurable` при `!IsPlaceable(RequestingPortWorld)`, заполнив `Distances` NaN | `NearestFreePortRefusesAnUnmeasurableRequest` |
+| P50 | ничья по расстоянию в XY | `Choice.bTie = Choice.RunnerUpIndex != INDEX_NONE && FVector::DistXY(From, Candidates[Choice.RunnerUpIndex].PortWorld.GetLocation()) == FVector::DistXY(From, Candidates[Choice.ChosenIndex].PortWorld.GetLocation());` вместо `Choice.bTie = Choice.RunnerUpIndex != INDEX_NONE && Choice.RunnerUpDistance == Choice.ChosenDistance;` | `NearestFreePortTieGoesToTheLowerIndex` |
+| P51 | пригодность в выборе — до первого взятого | в первом цикле `if (Candidates[i].bOccupied \|\| (Choice.ChosenIndex == INDEX_NONE && !IsPlaceable(Candidates[i].PortWorld)))` вместо `if (Candidates[i].bOccupied \|\| !IsPlaceable(Candidates[i].PortWorld))` | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P52 | занятость в выборе — до первого взятого | в первом цикле `if ((Choice.ChosenIndex == INDEX_NONE && Candidates[i].bOccupied) \|\| !IsPlaceable(Candidates[i].PortWorld))` вместо `if (Candidates[i].bOccupied \|\| !IsPlaceable(Candidates[i].PortWorld))` | `NearestFreePortSkipsTheOccupied` |
+| P53 | пригодность во втором числе — до первого взятого | во втором цикле `if (i == Choice.ChosenIndex \|\| Candidates[i].bOccupied \|\| (Choice.RunnerUpIndex == INDEX_NONE && !IsPlaceable(Candidates[i].PortWorld)))` вместо `if (i == Choice.ChosenIndex \|\| Candidates[i].bOccupied \|\| !IsPlaceable(Candidates[i].PortWorld))` | `NearestFreePortReportsTheRunnerUp` |
+| P54 | занятость во втором числе — до первого взятого | во втором цикле `if (i == Choice.ChosenIndex \|\| (Choice.RunnerUpIndex == INDEX_NONE && Candidates[i].bOccupied) \|\| !IsPlaceable(Candidates[i].PortWorld))` вместо `if (i == Choice.ChosenIndex \|\| Candidates[i].bOccupied \|\| !IsPlaceable(Candidates[i].PortWorld))` | `NearestFreePortReportsTheRunnerUp` |
+| P55 | начало просящего по `Y` и `Z` — раньше «кандидатов нет» | сразу после `Choice.Distances.Init(…)` отказать `Unmeasurable` при `!FMath::IsFinite(RequestingPortWorld.GetLocation().Y) \|\| !FMath::IsFinite(RequestingPortWorld.GetLocation().Z)` | `NearestFreePortRefusesWithNoCandidates` |
+| P56 | занятый, которого нельзя поставить, — свободный | в цикле измерения `bAnyFree \|= !Candidates[i].bOccupied \|\| !IsPlaceable(Candidates[i].PortWorld);` вместо `bAnyFree \|= !Candidates[i].bOccupied;` | `NearestFreePortRefusesWhenAllOccupied` |
+| P57 | расстояние до выбранного затёрто | перед строкой `Choice.bTie = …` вставить `Choice.Distances[Choice.ChosenIndex] = 0.0;` | `NearestFreePortPicksTheNearest` |
+| P58 | расстояния прочих свободных затёрты | перед строкой `Choice.bTie = …` вставить цикл, который каждому свободному кандидату, которого можно поставить и который не выбран и не второе число, пишет в `Distances` 0.0 | `NearestFreePortReportsTheRunnerUp` |
+| P59 | расстояния свободных при отказе по неизмеримым затёрты | первыми строками ветки `if (Choice.ChosenIndex == INDEX_NONE)`, что идёт за первым циклом, — цикл, который каждому свободному кандидату пишет в `Distances` NaN | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P60 | предпочесть порт, который принял бы `CanDock` | в первом цикле вместо `Choice.Distances[i] < Choice.ChosenDistance` — `(Accepts(i) && !Accepts(Choice.ChosenIndex)) \|\| (Accepts(i) == Accepts(Choice.ChosenIndex) && Choice.Distances[i] < Choice.ChosenDistance)`, где `Accepts(k)` — `CanDock` (`ComputeDockingApproach(RequestingPortWorld, Candidates[k].PortWorld, 0.0)`, `FDockingLimits()`) `== EDockingRefusal::None` | `NearestFreePortPicksTheNearest` |
+| P61 | при отказе по неизмеримым — число вместо NaN | первыми строками ветки `if (Choice.ChosenIndex == INDEX_NONE)`, что идёт за первым циклом, — цикл, который каждому кандидату с не конечным началом пишет в `Distances` 0.0 | `NearestFreePortNeverChoosesTheUnmeasurable` |
+| P62 | ничью решает `CanDock` | в первом цикле `(Choice.Distances[i] < Choice.ChosenDistance \|\| (Choice.Distances[i] == Choice.ChosenDistance && Accepts(i) && !Accepts(Choice.ChosenIndex)))` вместо `Choice.Distances[i] < Choice.ChosenDistance`, `Accepts` — как в P60 | `NearestFreePortTieGoesToTheLowerIndex` |
+| P63 | второе число — тот, кого принял бы `CanDock` | во втором цикле `(Accepts(i) && !Accepts(Choice.RunnerUpIndex)) \|\| (Accepts(i) == Accepts(Choice.RunnerUpIndex) && Choice.Distances[i] < Choice.RunnerUpDistance)` вместо `Choice.Distances[i] < Choice.RunnerUpDistance`, `Accepts` — как в P60 | `NearestFreePortReportsTheRunnerUp` |
 
 На каждом прогоне мутанта, кроме записи упавших:
 
@@ -5183,7 +5588,7 @@ grep -o "Result={Fail} Name={[A-Za-z]*}" $L | sort -u    # среди них -- 
 cp $L Saved/Task14Logs/tests-<мутант>.log
 ```
 
-Сверх тестов своей строки мутант может уронить и другие. На пробе контроллера (поправка П33) упали ещё: у P1 — `NearestFreePortReportsTheRunnerUp`, у P2 — `NearestFreePortNeverChoosesTheUnmeasurable` и `NearestFreePortReportsTheRunnerUp`, у P6 — `NearestFreePortTieGoesToTheLowerIndex`.
+Сверх тестов своей строки мутант может уронить и другие. На прогоне контроллера с тестами поправки П34 упали ещё: у P1 и P23 — `NearestFreePortTieGoesToTheLowerIndex`, у P2 — `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortReportsTheRunnerUp` и `NearestFreePortTieGoesToTheLowerIndex`, у P5 — `NearestFreePortSkipsTheOccupied` и `NearestFreePortTieGoesToTheLowerIndex`, у P6 — `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortPicksTheNearest`, `NearestFreePortSkipsTheOccupied` и `NearestFreePortTieGoesToTheLowerIndex`, у P9, P17, P30, P44 и P60 — `NearestFreePortReportsTheRunnerUp` и `NearestFreePortTieGoesToTheLowerIndex`, у P10 и P57 — `NearestFreePortReportsTheRunnerUp`, у P11 и P18 — `NearestFreePortRefusesWhenAllOccupied`, у P14 — `NearestFreePortPicksTheNearest`, у P21 и P26 — `NearestFreePortRefusesAnUnmeasurableRequest`, у P28 — `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortSkipsTheOccupied` и `NearestFreePortTieGoesToTheLowerIndex`, у P35 — `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortRefusesWhenAllOccupied`, `NearestFreePortReportsTheRunnerUp` и `NearestFreePortSkipsTheOccupied`, у P36 — `NearestFreePortNeverChoosesTheUnmeasurable`, `NearestFreePortPicksTheNearest`, `NearestFreePortRefusesAnUnmeasurableRequest`, `NearestFreePortRefusesWhenAllOccupied`, `NearestFreePortReportsTheRunnerUp` и `NearestFreePortSkipsTheOccupied`; у остальных сорока трёх — ничего.
 
 После всех — откат той же тройкой команд (`restored`), `grep -c "SelectNearestFreePort" Source/StarForgeCore/Private/DockingMath.cpp` ≥ 1 (функция задачи на месте), сборка, полный прогон `StarForge.Core`: **N₀ + 16 / 0**. Затем `rm -rf Saved/Mutants/task14`. Таблица «ожидалось / упало», и с нею всё, что упало сверх ожидавшегося, — в отчёт задачи под заголовком «Для бланка точки 12» (поправка П17).
 
@@ -5215,7 +5620,11 @@ rm docs/superpowers/notes/evidence/$(date +%F)-task15-red-60.log
 `Source/StarForge/Public/Ship/SFDockingComponent.h`, публичные, после `MeasureRelease`:
 
 ```cpp
-	/** Every candidate is held, as of the last choice (spec 7.7): the flight line and the panel say so. */
+	/**
+	 * Every candidate is held, as of the last choice: spec 7.7 has the flight line and the panel say so.
+	 * False when there are no candidates, or when this ship has no port or one that cannot be placed:
+	 * the rule refuses those first.
+	 */
 	bool HasNoFreePort() const { return bNoFreePort; }
 
 	/** "2 of 2 held (Station.Port0 by Parked0 at 17.90 m, ...)", as of the last choice; distances optional. */
@@ -5467,8 +5876,10 @@ void USFDockingComponent::LogPortChoice() const
 
 	default:
 		UE_LOG(LogStarForge, Warning, TEXT("Dock: [%s] nearest free port could NOT BE MEASURED: %s; no port is chosen."),
-			*ShipName, LastChoice.Refusal == StarForge::Docking::EPortRefusal::NoCandidates
-				? TEXT("there are no candidates") : TEXT("a port position is not finite"));
+			*ShipName,
+			LastChoice.Refusal == StarForge::Docking::EPortRefusal::NoCandidates ? TEXT("there are no candidates")
+				: !Port ? TEXT("there is no port on this ship")
+				: TEXT("a port's position or rotation is not finite"));
 		return;
 	}
 }
@@ -6979,7 +7390,7 @@ MSG
 | п. 7 — H2.1, H2.2, N3, N4, N6, N8; `kit-2.7` | 19 |
 | п. 8 — точка 12 | 21 |
 | §11 — правки `CLAUDE.md` и спеки второй фазы | 20 |
-| §8.1 — шестнадцать тестов, мутант у каждого | 7 (K1–K12), 14 (P1–P9; P9 — поправка П6) |
+| §8.1 — шестнадцать тестов, мутант у каждого | 7 (K1–K12), 14 (P1–P63; P9 — поправка П6, P10–P63 — П34) |
 
 **Заглушек нет.** В коде нет `TODO` и «аналогично задаче N»; единственное тело, которое в задаче 8 ничего не делает, — `OnDockingPortChanged`, и задача 9 его заменяет (в комментарии это сказано). Имена файлов улик и документов с `<дата>` — день выполнения, `$(date +%F)`; `<N>` и `<N₀>` в «Current state» — фактические числа из журнала тестов и бланка базы, а не выдуманные. Счета тестов в задачах записаны от N₀, а не числом, потому что F4 добавляет семь тестов и может влиться до базы.
 
