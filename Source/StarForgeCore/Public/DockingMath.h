@@ -214,4 +214,64 @@ namespace StarForge::Docking
 
 	/** True from RedAtOrAboveMetres up, and for NaN: an instrument that computed nothing is not calm. */
 	STARFORGECORE_API bool IsRedAtPrintedResolution(double Metres);
+
+	/** One port a hull might dock to: where it is, and whether somebody holds it (spec 9 of the second phase). */
+	struct STARFORGECORE_API FPortCandidate
+	{
+		FTransform PortWorld = FTransform::Identity;
+		bool bOccupied = false;
+	};
+
+	/** Why no port was chosen, or None. A bool would throw the reason away, as it would for CanDock. */
+	enum class EPortRefusal : uint8
+	{
+		None,
+		NoCandidates,
+		AllOccupied,
+		Unmeasurable
+	};
+
+	/** The choice and everything the log line needs to say why (station-kit spec 7.2, 7.7). */
+	struct STARFORGECORE_API FPortChoice
+	{
+		EPortRefusal Refusal = EPortRefusal::NoCandidates;
+		int32 ChosenIndex = INDEX_NONE;
+		double ChosenDistance = 0.0;
+
+		/**
+		 * The next free candidate by distance that could also be chosen, or INDEX_NONE: never a held one,
+		 * and never one whose origin or rotation is not finite. On a tie, the one tied with the chosen.
+		 */
+		int32 RunnerUpIndex = INDEX_NONE;
+		double RunnerUpDistance = 0.0;
+
+		/**
+		 * Another free candidate with a finite origin and rotation, at exactly the chosen distance. Never
+		 * silent: spec 7.5 has the game print every docking decision taken on a tie.
+		 */
+		bool bTie = false;
+
+		/**
+		 * To every candidate, held ones too, so the line can say why the near one was passed over. NaN
+		 * where a candidate's origin is not finite, and NaN for every one when the request itself cannot be
+		 * placed: that is refused before anything is measured.
+		 */
+		TArray<double> Distances;
+	};
+
+	/**
+	 * The nearest free port (spec 9 of the second phase, station-kit spec 7.2): by the distance between
+	 * the port origins -- the angles are CanDock's business for the port chosen. Exact ties go to the
+	 * LOWER index, so the caller must build Candidates in a deterministic order; there is no tolerance
+	 * for "almost equal", because nothing exists to derive one from.
+	 *
+	 * Refusals in this order: no candidates; a request that cannot be placed (an origin or a rotation
+	 * that is not finite); every candidate held; every free candidate unmeasurable. A candidate whose
+	 * origin or rotation is not finite is never chosen: one with a sound origin and a NaN rotation is a
+	 * sound distance away and refused by CanDock for ever (the review's N35). Lengths in the caller's
+	 * unit, as everywhere in this file; spec 7.2 has the game pass centimetres and convert the distances
+	 * to metres once, for the log.
+	 */
+	STARFORGECORE_API FPortChoice SelectNearestFreePort(
+		const FTransform& RequestingPortWorld, const TArray<FPortCandidate>& Candidates);
 }

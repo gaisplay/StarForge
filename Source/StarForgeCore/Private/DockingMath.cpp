@@ -312,4 +312,96 @@ namespace StarForge::Docking
 		// is the spelling that makes it red.
 		return !(Metres < RedAtOrAboveMetres);
 	}
+
+	namespace
+	{
+		/**
+		 * A port whose pose can be read at all: its origin AND its rotation finite. Not the origin
+		 * alone: a port with a sound origin and a NaN rotation is a sound distance away, and CanDock
+		 * refuses its NaN angles for ever (the review's N35), so a choice by distance would send the
+		 * ship to it while a healthy port stood further off.
+		 */
+		bool IsPlaceable(const FTransform& Port)
+		{
+			const FQuat Rotation = Port.GetRotation();
+			return IsFiniteVector(Port.GetLocation())
+				&& FMath::IsFinite(Rotation.X) && FMath::IsFinite(Rotation.Y)
+				&& FMath::IsFinite(Rotation.Z) && FMath::IsFinite(Rotation.W);
+		}
+	}
+
+	FPortChoice SelectNearestFreePort(const FTransform& RequestingPortWorld, const TArray<FPortCandidate>& Candidates)
+	{
+		FPortChoice Choice;
+		Choice.Distances.Init(std::numeric_limits<double>::quiet_NaN(), Candidates.Num());
+
+		if (Candidates.IsEmpty())
+		{
+			Choice.Refusal = EPortRefusal::NoCandidates;
+			return Choice;
+		}
+
+		// Before occupancy: a ship that cannot be placed is not told the ports are full.
+		const FVector From = RequestingPortWorld.GetLocation();
+		if (!IsPlaceable(RequestingPortWorld))
+		{
+			Choice.Refusal = EPortRefusal::Unmeasurable;
+			return Choice;
+		}
+
+		bool bAnyFree = false;
+		for (int32 i = 0; i < Candidates.Num(); ++i)
+		{
+			const FVector To = Candidates[i].PortWorld.GetLocation();
+			if (IsFiniteVector(To))
+			{
+				Choice.Distances[i] = FVector::Dist(From, To);
+			}
+			bAnyFree |= !Candidates[i].bOccupied;
+		}
+
+		if (!bAnyFree)
+		{
+			Choice.Refusal = EPortRefusal::AllOccupied;
+			return Choice;
+		}
+
+		// Strictly less: an exact tie keeps the lower index (spec 7.5). The finiteness test is what keeps
+		// a port nobody can place out of the choice -- the first candidate seen is taken unconditionally.
+		for (int32 i = 0; i < Candidates.Num(); ++i)
+		{
+			if (Candidates[i].bOccupied || !IsPlaceable(Candidates[i].PortWorld))
+			{
+				continue;
+			}
+			if (Choice.ChosenIndex == INDEX_NONE || Choice.Distances[i] < Choice.ChosenDistance)
+			{
+				Choice.ChosenIndex = i;
+				Choice.ChosenDistance = Choice.Distances[i];
+			}
+		}
+
+		if (Choice.ChosenIndex == INDEX_NONE)
+		{
+			Choice.Refusal = EPortRefusal::Unmeasurable;
+			return Choice;
+		}
+
+		for (int32 i = 0; i < Candidates.Num(); ++i)
+		{
+			if (i == Choice.ChosenIndex || Candidates[i].bOccupied || !IsPlaceable(Candidates[i].PortWorld))
+			{
+				continue;
+			}
+			if (Choice.RunnerUpIndex == INDEX_NONE || Choice.Distances[i] < Choice.RunnerUpDistance)
+			{
+				Choice.RunnerUpIndex = i;
+				Choice.RunnerUpDistance = Choice.Distances[i];
+			}
+		}
+
+		Choice.bTie = Choice.RunnerUpIndex != INDEX_NONE && Choice.RunnerUpDistance == Choice.ChosenDistance;
+		Choice.Refusal = EPortRefusal::None;
+		return Choice;
+	}
 }
