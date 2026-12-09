@@ -14,6 +14,8 @@
 #include "StarForgeLog.h"
 #include "Units.h"
 
+#include <limits>
+
 namespace
 {
 	/**
@@ -92,6 +94,34 @@ namespace
 	}
 }
 
+namespace
+{
+namespace DockingKit
+{
+	/** "Station.Port1": how every selection line names a port. */
+	FString PortLabel(const USFDockingPortComponent* Port)
+	{
+		return Port ? FString::Printf(TEXT("%s.%s"), *GetNameSafe(Port->GetOwner()), *Port->GetName()) : FString(TEXT("none"));
+	}
+
+	/**
+	 * Every docking station's ports: stations by name, ports in build order -- the candidate order of
+	 * station-kit spec 7.5.
+	 */
+	TArray<USFDockingPortComponent*> CollectCandidates(const UWorld* World, const AActor* Except)
+	{
+		TArray<USFDockingPortComponent*> Ports;
+		for (AActor* Station : ISFDockingStation::FindAll(World, Except))
+		{
+			TArray<USFDockingPortComponent*> StationPorts;
+			Cast<ISFDockingStation>(Station)->GetDockingPorts(StationPorts);
+			Ports.Append(StationPorts);
+		}
+		return Ports;
+	}
+}
+}
+
 USFDockingComponent::USFDockingComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -140,27 +170,14 @@ void USFDockingComponent::ResolvePorts()
 	Thrusters = Owner->FindComponentByClass<USFThrusterArrayComponent>();
 	Frame = Owner->FindComponentByClass<USFShipFrameComponent>();
 
-	// Every actor that says it is a docking station, by name (ISFDockingStation::FindAll), and its
-	// first port. One station and one port is all step 1 of the station kit has; the rule that
-	// chooses among several -- the nearest free port -- is its step 2, and until then a second
-	// station is said out loud rather than taken by accident.
-	const TArray<AActor*> Stations = ISFDockingStation::FindAll(GetWorld(), Owner);
-	FString ChosenName;
-	if (Stations.Num() > 0)
-	{
-		TArray<USFDockingPortComponent*> StationPorts;
-		Cast<ISFDockingStation>(Stations[0])->GetDockingPorts(StationPorts);
-		StationPort = StationPorts.Num() > 0 ? StationPorts[0] : nullptr;
-		ChosenName = Stations[0]->GetName();
-	}
-	if (Stations.Num() > 1)
-	{
-		UE_LOG(LogStarForge, Warning,
-			TEXT("Docking: [%s] %d docking stations in this level; '%s' was taken first by name. ")
-			TEXT("The nearest free port is not chosen until step 2 of the station kit."),
-			*Owner->GetName(), Stations.Num(), *ChosenName);
-	}
-	bHasStation = StationPort != nullptr;
+	// Only this ship's own components are resolved here, and only once (bPortsResolved). The station's
+	// port is never chosen here: station-kit spec 7.4 wants it chosen every frame while Free and at each
+	// decision to dock, which is SelectPort. On a ship docked before play -- the loop and place rigs --
+	// the one run of this is DockImmediately's, before the dock, and BeginPlay's call returns at the
+	// guard above. A choice made at BeginPlay would see the station port this hull already holds as
+	// taken, and move StationPort off it.
+	CandidateCount = CountCandidates();
+	bHasStation = CandidateCount > 0;
 
 	if (!Port)
 	{
@@ -350,7 +367,8 @@ bool USFDockingComponent::EnterCapture()
 	UPrimitiveComponent* Hull = GetHull();
 	if (!Owner || !Hull || !Port || !StationPort)
 	{
-		// Reaching this means a port or the owner went away between ResolvePorts and here,
+		// Reaching this means a port or the owner went away between the choice (ResolvePorts for this
+		// ship's port, SelectPort for the station's) and here,
 		// which no run can currently do -- hence an error rather than a refusal. It names what
 		// was missing, because "the capture did not start" on its own sends the reader to check
 		// all four.
@@ -392,6 +410,12 @@ bool USFDockingComponent::EnterCapture()
 
 	CaptureElapsedSeconds = 0.0;
 	State = ESFDockingState::Capturing;
+
+	// From here to LetGo the port is fixed: it is the one this hull holds, and the release is measured
+	// along its axis. The memory of the last choice goes back to "not yet chosen", so with two or more
+	// candidates the first choice after the release is printed even when it is the port just left
+	// (station-kit spec 7.4, 7.7).
+	bHasChosen = false;
 
 	// Held from here until LetGo: while a capture runs, no second hull may choose this port. The
 	// port tells its station; DockImmediately comes through here too and holds it the same way.
@@ -490,6 +514,10 @@ bool USFDockingComponent::RequestDock()
 			State == ESFDockingState::Docked ? TEXT("docked") : TEXT("capturing"));
 		return false;
 	}
+
+	// Asked at the decision, not remembered from the last frame; a choice made on an exact tie is said
+	// here even when the frame's choice already said it (station-kit spec 7.5).
+	SelectPort(true);
 
 	if (!bHasStation)
 	{
@@ -821,6 +849,7 @@ void USFDockingComponent::Toggle()
 void USFDockingComponent::DockImmediately()
 {
 	ResolvePorts();
+	SelectPort(true);
 
 	if (!Port || !StationPort)
 	{
@@ -913,6 +942,7 @@ void USFDockingComponent::TickComponent(
 		// Every frame, whether or not anybody intends to dock. The readout has to be able
 		// to say CAN DOCK before the key is pressed, or a pilot learns whether he was in
 		// the window only by being refused.
+		SelectPort(false);
 		UpdateApproach();
 		break;
 	case ESFDockingState::Capturing:
@@ -923,5 +953,155 @@ void USFDockingComponent::TickComponent(
 		break;
 	default:
 		break;
+	}
+}
+
+int32 USFDockingComponent::CountCandidates() const
+{
+	return DockingKit::CollectCandidates(GetWorld(), GetOwner()).Num();
+}
+
+void USFDockingComponent::SelectPort(bool bDecision)
+{
+	const TArray<USFDockingPortComponent*> Ports = DockingKit::CollectCandidates(GetWorld(), GetOwner());
+	CandidateCount = Ports.Num();
+	bHasStation = CandidateCount > 0;
+
+	TArray<StarForge::Docking::FPortCandidate> Candidates;
+	Candidates.Reserve(Ports.Num());
+	for (const USFDockingPortComponent* Candidate : Ports)
+	{
+		StarForge::Docking::FPortCandidate& Entry = Candidates.AddDefaulted_GetRef();
+		Entry.PortWorld = Candidate->GetPortTransform();
+		Entry.bOccupied = Candidate->IsHeld();
+	}
+
+	// A ship without a port of its own asks from nowhere, and the rule refuses a request it cannot place.
+	const FTransform Request = Port
+		? Port->GetPortTransform()
+		: FTransform(FVector(std::numeric_limits<double>::quiet_NaN()));
+	LastChoice = StarForge::Docking::SelectNearestFreePort(Request, Candidates);
+
+	USFDockingPortComponent* Chosen = (LastChoice.Refusal == StarForge::Docking::EPortRefusal::None)
+		? Ports[LastChoice.ChosenIndex] : nullptr;
+	StationPort = Chosen;
+	bNoFreePort = (LastChoice.Refusal == StarForge::Docking::EPortRefusal::AllOccupied);
+
+	// A change is the first choice after "not yet chosen", a different port chosen, a different
+	// candidate list, or any candidate changing hands. The last is what control N8 needs: a port freed
+	// that does not become the nearest would otherwise leave no line at all, and a remembered choice
+	// could not be told from a correct one. A holder destroyed since the last choice is not seen: the
+	// snapshot and the port hold weak pointers to one object, and both read null at once, so the
+	// destruction alone is no change, and its port goes free with no line of its own unless, with two
+	// or more candidates, it becomes the chosen port or a decision finds it tied with the chosen
+	// port and the tie line names it. No run of steps 1-2 destroys a holder (station-kit spec 7.3).
+	bool bChanged = !bHasChosen || LastChosenPort.Get() != Chosen || LastCandidatePorts.Num() != Ports.Num();
+	for (int32 i = 0; !bChanged && i < Ports.Num(); ++i)
+	{
+		bChanged = LastCandidatePorts[i].Get() != Ports[i] || LastCandidateHolders[i].Get() != Ports[i]->GetHolder();
+	}
+
+	LastCandidatePorts.Reset();
+	LastCandidateHolders.Reset();
+	for (USFDockingPortComponent* Candidate : Ports)
+	{
+		LastCandidatePorts.Add(Candidate);
+		LastCandidateHolders.Add(Candidate->GetHolder());
+	}
+	LastChosenPort = Chosen;
+	bHasChosen = true;
+
+	// With one candidate there is nothing to choose, and the four old rigs print not one new line.
+	if (CandidateCount >= 2 && (bChanged || (bDecision && LastChoice.bTie)))
+	{
+		LogPortChoice();
+	}
+}
+
+FString USFDockingComponent::HeldPortsList(bool bWithDistances, int32& OutHeld) const
+{
+	TArray<FString> Entries;
+	for (int32 i = 0; i < LastCandidatePorts.Num(); ++i)
+	{
+		const USFDockingPortComponent* Candidate = LastCandidatePorts[i].Get();
+		// The holder as of the last choice, like the ports and the distances, so the list agrees with
+		// HasNoFreePort, which is a snapshot too -- except after a holder is destroyed: its weak pointer
+		// reads null at once, and its port is left out before the next choice sees it free.
+		const USFDockingComponent* Holder = LastCandidateHolders.IsValidIndex(i) ? LastCandidateHolders[i].Get() : nullptr;
+		if (!Holder)
+		{
+			continue;
+		}
+		FString Entry = FString::Printf(TEXT("%s by %s"), *DockingKit::PortLabel(Candidate), *GetNameSafe(Holder->GetOwner()));
+		if (bWithDistances && LastChoice.Distances.IsValidIndex(i))
+		{
+			Entry += FString::Printf(TEXT(" at %.2f m"), StarForge::Units::CmToMetres(LastChoice.Distances[i]));
+		}
+		Entries.Add(Entry);
+	}
+	OutHeld = Entries.Num();
+	return FString::Join(Entries, TEXT(", "));
+}
+
+FString USFDockingComponent::DescribeHeldPorts(bool bWithDistances) const
+{
+	int32 Held = 0;
+	const FString List = HeldPortsList(bWithDistances, Held);
+	return FString::Printf(TEXT("%d of %d held (%s)"), Held, LastCandidatePorts.Num(), *List);
+}
+
+void USFDockingComponent::LogPortChoice() const
+{
+	const FString ShipName = GetNameSafe(GetOwner());
+	const auto Label = [this](int32 Index) { return DockingKit::PortLabel(LastCandidatePorts[Index].Get()); };
+	const auto Metres = [this](int32 Index) { return StarForge::Units::CmToMetres(LastChoice.Distances[Index]); };
+
+	switch (LastChoice.Refusal)
+	{
+	case StarForge::Docking::EPortRefusal::AllOccupied:
+		UE_LOG(LogStarForge, Display, TEXT("Dock: [%s] nearest free port is now none: %s."),
+			*ShipName, *DescribeHeldPorts(true));
+		return;
+
+	case StarForge::Docking::EPortRefusal::None:
+	{
+		// "Free" in this line is station-kit spec 7.2's free and placeable: a free port whose pose is not
+		// finite is neither named nor counted.
+		FString Text = FString::Printf(TEXT("nearest free port is now %s at %.2f m"),
+			*Label(LastChoice.ChosenIndex), Metres(LastChoice.ChosenIndex));
+		if (LastChoice.bTie)
+		{
+			// Never silent (spec 9 of the second phase): both numbers and the rule that decided.
+			Text += FString::Printf(TEXT(", tied with %s at %.2f m and taken by the lower index"),
+				*Label(LastChoice.RunnerUpIndex), Metres(LastChoice.RunnerUpIndex));
+		}
+		else if (LastChoice.RunnerUpIndex == INDEX_NONE)
+		{
+			Text += TEXT("; next free none");
+		}
+		else
+		{
+			Text += FString::Printf(TEXT("; next free %s at %.2f m"),
+				*Label(LastChoice.RunnerUpIndex), Metres(LastChoice.RunnerUpIndex));
+		}
+
+		// With the held ones and their distances, so the line says why the nearer was passed over.
+		int32 Held = 0;
+		const FString List = HeldPortsList(true, Held);
+		if (Held > 0)
+		{
+			Text += TEXT("; held ") + List;
+		}
+		UE_LOG(LogStarForge, Display, TEXT("Dock: [%s] %s."), *ShipName, *Text);
+		return;
+	}
+
+	default:
+		// Unmeasurable. NoCandidates never reaches this line: SelectPort logs only with two or more
+		// candidates.
+		UE_LOG(LogStarForge, Warning, TEXT("Dock: [%s] nearest free port could NOT BE MEASURED: %s; no port is chosen."),
+			*ShipName,
+			!Port ? TEXT("there is no port on this ship") : TEXT("a port's position or rotation is not finite"));
+		return;
 	}
 }

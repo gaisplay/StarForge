@@ -185,6 +185,20 @@ public:
 	 */
 	bool MeasureRelease(double& OutStandoffMetres, double& OutPeakMetresPerSecSq) const;
 
+	/**
+	 * Every candidate is held, as of the last choice: station-kit spec 7.7 has the flight line and the
+	 * panel say so.
+	 * False when there are no candidates, or when this ship has no port or one that cannot be placed:
+	 * the rule refuses those first.
+	 */
+	bool HasNoFreePort() const { return bNoFreePort; }
+
+	/**
+	 * "2 of 2 held (Station.Port0 by Parked0 at 17.90 m, ...)", as of the last choice; distances optional.
+	 * A holder destroyed since then already reads null, so its port is left out before the next choice.
+	 */
+	FString DescribeHeldPorts(bool bWithDistances) const;
+
 	/** The last approach measured, with Distance already in METRES. */
 	StarForge::Docking::FDockingApproach GetLastApproach() const { return LastApproachSI; }
 
@@ -215,8 +229,43 @@ public:
 private:
 	bool bConsoleControlled = true;
 
-	/** Idempotent; called from BeginPlay and from DockImmediately, whichever comes first. */
+	/** Resolves this ship's own components and says whether any station exists; once. It never chooses the station's port. */
 	void ResolvePorts();
+
+	/**
+	 * Chooses this frame's station port by the nearest-free-port rule (station-kit spec 7.2) among every
+	 * docking station's ports, in candidate order -- stations by name, then GetDockingPorts (station-kit
+	 * spec 7.5) -- and, when there are two or more candidates, logs the first choice after "not yet
+	 * chosen" and any change of the choice, of a candidate's holder or of the candidate list. A holder
+	 * destroyed since the last choice is not seen as a change: see the comment in the body.
+	 * bDecision is true for RequestDock and DockImmediately, where a choice made on an exact tie is
+	 * logged even if nothing changed.
+	 */
+	void SelectPort(bool bDecision);
+
+	void LogPortChoice() const;
+
+	FString HeldPortsList(bool bWithDistances, int32& OutHeld) const;
+
+	int32 CountCandidates() const;
+
+	int32 CandidateCount = 0;
+
+	/**
+	 * "Not yet chosen": false for a new ship and from EnterCapture to LetGo, and not the same thing as
+	 * the answer "no free port". The first choice after it is always a change, whatever it says -- so,
+	 * with two or more candidates, a ship that starts free with every port held still prints its line
+	 * (control N4), and a ship back from a release prints its first choice even when it is the port it
+	 * left (H2.2). With one candidate no choice line is printed (station-kit spec 7.7).
+	 */
+	bool bHasChosen = false;
+
+	bool bNoFreePort = false;
+
+	TWeakObjectPtr<USFDockingPortComponent> LastChosenPort;
+	TArray<TWeakObjectPtr<USFDockingPortComponent>> LastCandidatePorts;
+	TArray<TWeakObjectPtr<USFDockingComponent>> LastCandidateHolders;
+	StarForge::Docking::FPortChoice LastChoice;
 
 	/** Measures the approach and stores it in SI. Only meaningful while Free. */
 	void UpdateApproach();
