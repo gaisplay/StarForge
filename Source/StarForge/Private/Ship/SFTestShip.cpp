@@ -543,9 +543,27 @@ void ASFTestShip::BeginPlay()
 	if (PilotStation) { PilotStation->SetConsoleControlled(bAnswersConsole); }
 	if (Thrusters) { Thrusters->SetConsoleControlled(bAnswersConsole); }
 	if (ConsoleOperator) { ConsoleOperator->SetConsoleControlled(bAnswersConsole); }
-	if (AutomationOperator) { AutomationOperator->SetConsoleControlled(bAnswersConsole); }
-	if (PursuitOperator) { PursuitOperator->SetConsoleControlled(bAnswersConsole); }
-	if (Docking) { Docking->SetConsoleControlled(bAnswersConsole); }
+
+	// Who may take a seat is told apart from who answers the console, because since the parked hull
+	// the two no longer coincide (station-kit spec 7.6). The automation takes the gunner's post on the
+	// player's ship (by sf.AutomationOperator) and on an automated one (always), never on a parked one;
+	// the pursuit flies an automated hull and nothing else. The console operator's own rule already is
+	// "the player's ship only", because it sits only while it answers the console.
+	if (AutomationOperator)
+	{
+		AutomationOperator->SetConsoleControlled(bAnswersConsole);
+		AutomationOperator->SetMayTakeSeat(Crewing != ESFShipCrewing::Parked);
+	}
+	if (PursuitOperator)
+	{
+		PursuitOperator->SetConsoleControlled(bAnswersConsole);
+		PursuitOperator->SetMayTakeSeat(Crewing == ESFShipCrewing::Automated);
+	}
+	if (Docking)
+	{
+		Docking->SetConsoleControlled(bAnswersConsole);
+		Docking->SetThrustersStayLocked(Crewing == ESFShipCrewing::Parked);
+	}
 	if (Weapon)
 	{
 		Weapon->SetConsoleControlled(bAnswersConsole);
@@ -620,9 +638,10 @@ void ASFTestShip::BeginPlay()
 			TargetDrone->SetAnchor(this);
 			TargetDrone->FinishSpawning(DroneSpawn);
 
-			// Components have begun play inside Super::BeginPlay, so the automation is
-			// already in its seat by now; the first station tick is still ahead, and a null
-			// drone until then is reported as no target rather than aimed at.
+			// Components have begun play inside Super::BeginPlay, so the automation is in its seat
+			// by now wherever its BeginPlay seats it -- never on a parked hull, and on the player's
+			// ship only if sf.AutomationOperator is on; the first station tick is still ahead, and
+			// a null drone until then is reported as no target rather than aimed at.
 			if (AutomationOperator)
 			{
 				AutomationOperator->SetTargetActor(TargetDrone);
@@ -633,6 +652,12 @@ void ASFTestShip::BeginPlay()
 			UE_LOG(LogStarForge, Error,
 				TEXT("Target drone for [%s] failed to spawn; the turret will have nothing to track."), *GetName());
 		}
+	}
+	else if (Crewing == ESFShipCrewing::Parked)
+	{
+		// Not "its automation will track whatever it is given": a parked hull has no automation seated.
+		UE_LOG(LogStarForge, Display,
+			TEXT("Ship [%s] spawns no target drone; it is parked, and nobody holds its gunner's post."), *GetName());
 	}
 	else
 	{
@@ -692,9 +717,11 @@ void ASFTestShip::TickScriptedProfile()
 	// Both are asked as questions about the hull rather than about docking, on purpose:
 	// those are the profile's true preconditions, and putting them this way means the rig
 	// never learns that docking exists, exactly as the pilot's post never does. The two
-	// coincide while docking is what locks the array, because docking also stops the
-	// simulation, and they part the moment something locks a hull that is still simulating:
-	// a powered-down ship does, and IsLocked asks its damage model as well as the docking lock.
+	// coincide wherever the array is locked only from a capture to its let-go, because docking
+	// stops the simulation over the same span, and they part whenever a simulating hull's array
+	// is locked: a powered-down ship's is, because IsLocked asks its damage model as well as the
+	// docking lock, and so is a parked hull's after its LetGo, which leaves the docking lock on
+	// (station-kit spec 7.6; USFDockingComponent::SetThrustersStayLocked).
 	// Neither predicate is therefore a restatement of the other, and dropping either one is
 	// a decision, not a tidy-up.
 	//

@@ -135,8 +135,10 @@ public:
 	 * engines are locked, and neither it nor whoever holds it has to know that docking
 	 * exists. Same shape as the scripted-profile lock one level up.
 	 *
-	 * This is the docking lock, and undocking clears it. A powered-down ship is held by the
-	 * second lock IsLocked asks after, which this does not touch.
+	 * This is the docking lock, and undocking clears it -- except on a parked hull, whose LetGo
+	 * leaves it on for the rest of the hull's life (station-kit spec 7.6;
+	 * USFDockingComponent::SetThrustersStayLocked). A powered-down ship is held by the second
+	 * lock IsLocked asks after, which this does not touch.
 	 */
 	void SetLocked(bool bInLocked);
 
@@ -146,10 +148,11 @@ public:
 	 * commanding.
 	 *
 	 * Two locks because they are released by different things. PowerDown writes SetLocked(true),
-	 * and every undock writes SetLocked(false) unconditionally, so while that was the only lock a
-	 * ship powered down while docked flew again the moment it undocked, while IsPoweredDown still
-	 * read true. Asked rather than copied into a flag here: the power state has one owner, and
-	 * nothing in this project powers a ship back up, so this half never releases.
+	 * and every undock but a parked hull's writes SetLocked(false) (USFDockingComponent::LetGo),
+	 * so while that was the only lock a ship powered down while docked flew again the moment it
+	 * undocked, while IsPoweredDown still read true. Asked rather than copied into a flag here:
+	 * the power state has one owner, and nothing in this project powers a ship back up, so this
+	 * half never releases.
 	 */
 	bool IsLocked() const;
 
@@ -212,7 +215,10 @@ private:
 
 	bool bReady = false;
 
-	/** True while docking holds the array. See SetLocked. */
+	/**
+	 * The docking lock: set by a capture (and by PowerDown, redundantly), cleared by LetGo on
+	 * every hull but a parked one. See SetLocked.
+	 */
 	bool bLocked = false;
 
 	/** The owner's damage model, resolved once at BeginPlay; absent, only the docking lock holds. See IsLocked. */

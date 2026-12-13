@@ -25,8 +25,9 @@ class USFTurretComponent;
  * coasts on its momentum, and a person inside stays aboard and stays bound. Nothing is
  * destroyed, on either ship. The handoff for this stage asked for one lock for a damaged
  * thruster, a powered-down ship and a hull taken by a pirate, and stage 4 first used docking's
- * SetLocked for the power-down. That bool is released by every undock, so since the review of
- * 2026-10-01 the power-down is a lock of its own that nothing clears (see PowerDown).
+ * SetLocked for the power-down. That bool is released by the undock of every hull but a parked
+ * one, so since the review of 2026-10-01 the power-down is a lock of its own that nothing
+ * clears (see PowerDown).
  */
 UCLASS(ClassGroup = (StarForge), meta = (BlueprintSpawnableComponent))
 class STARFORGE_API USFDamageableComponent : public UActorComponent
@@ -116,9 +117,10 @@ private:
 	 * log line only. Docking never touches that lock, so it holds through a dock and an undock.
 	 *
 	 * The array's lock is the power state, not SetLocked. SetLocked is docking's bool, and
-	 * USFDockingComponent::LetGo, which every undock ends in, writes it false unconditionally;
-	 * while it was the power-down's lock too, a ship powered down while docked got its engines
-	 * back the moment it undocked, with IsPoweredDown still reading true. Since 2026-10-01
+	 * USFDockingComponent::LetGo, which every undock ends in, writes it false on every hull but a
+	 * parked one (SetThrustersStayLocked); while it was the power-down's lock too, a ship powered
+	 * down while docked got its engines back the moment it undocked, with IsPoweredDown still
+	 * reading true. Since 2026-10-01
 	 * USFThrusterArrayComponent::IsLocked reads the docking bool OR IsPoweredDown, and nothing
 	 * clears bPoweredDown, so the power-down holds through a dock and an undock as the turret's
 	 * lock does. No rig in this stage can damage a docked ship, so no recorded figure moved.

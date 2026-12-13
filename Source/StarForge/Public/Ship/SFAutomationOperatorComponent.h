@@ -7,7 +7,7 @@
 
 /**
  * An operator that is not a person: the ship's own automation, seated at the gunner
- * post of the player's own ship.
+ * post of the player's own ship and of an automated one.
  *
  * This is where spec 4's claim gets its test. The post it holds was written for a
  * player and has been held by a console; it is now held by this, and neither the post
@@ -20,8 +20,10 @@
  * target is withdrawn it says it has no target, which is a different fact from not
  * being at the post, and the intent carries the difference.
  *
- * It takes the gunner station at BeginPlay and holds it while sf.AutomationOperator
- * stays on, yielding it the moment that variable goes to zero.
+ * Where it may sit at all (SetMayTakeSeat), it takes the gunner station at BeginPlay and
+ * holds it: on the player's ship while sf.AutomationOperator stays on, yielding it the
+ * moment that variable goes to zero; on an automated hull whatever the variable says. On a
+ * parked hull it never sits.
  */
 UCLASS(ClassGroup = (StarForge), meta = (BlueprintSpawnableComponent))
 class STARFORGE_API USFAutomationOperatorComponent : public UActorComponent, public ISFStationOperator
@@ -64,11 +66,21 @@ public:
 	 */
 	void SetConsoleControlled(bool bIn) { bConsoleControlled = bIn; }
 
+	bool IsConsoleControlled() const { return bConsoleControlled; }
+
+	/**
+	 * Whether this operator may take the gunner's seat at all. Its own question since the parked hull
+	 * (station-kit spec 7.6): "does not answer sf.*" used to mean "automated", and a parked hull does
+	 * not answer that family either. True by default, so a hull nobody told anything behaves as before.
+	 */
+	void SetMayTakeSeat(bool bIn) { bMayTakeSeat = bIn; }
+
 private:
 	/** sf.AimAt, acted on when the value changes. */
 	void PollAimAtCommand();
 
 	bool bConsoleControlled = true;
+	bool bMayTakeSeat = true;
 
 	/** What the rig gave SetTargetActor. Tracked whenever sf.AimAt is empty. */
 	TWeakObjectPtr<AActor> TargetActor;

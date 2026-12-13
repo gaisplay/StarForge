@@ -36,9 +36,9 @@ void USFPursuitOperatorComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Silent on the player's ship. Both existing rigs spawn only that one, and a line from a
-	// component that does nothing there would be a new line in every recorded run.
-	if (bConsoleControlled)
+	// Silent on the player's ship and on a parked hull, where nobody flies at all: a line from a
+	// component that does nothing there would be a new line in every recorded run with such a hull.
+	if (bConsoleControlled || !bMayTakeSeat)
 	{
 		return;
 	}

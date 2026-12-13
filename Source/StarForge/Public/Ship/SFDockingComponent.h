@@ -59,9 +59,10 @@ enum class ESFDockingState : uint8
  * locked, so the pilot's post stands aside exactly as it does during a capture, and it is
  * eased out along the station port's outward axis by the standoff that puts a sphere round
  * the hull clear of the station's physical panels -- over CaptureSeconds, with no constant
- * of its own. Only then does it simulate, from rest, and the pilot gets the stick. The
- * standoff is derived from the two bodies' geometry, not authored: 2.93 m on the rig,
- * inside the 3.0 m window, so the ship can dock again without flying anywhere.
+ * of its own. Only then does it simulate, from rest, and the pilot gets the stick -- except
+ * on a parked hull, whose array LetGo leaves locked (SetThrustersStayLocked), so nobody
+ * does. The standoff is derived from the two bodies' geometry, not authored: 2.93 m on the
+ * rig, inside the 3.0 m window, so the ship can dock again without flying anywhere.
  * sf.DockRelease 0 lets go at the docked pose, as before -- the negative control for F3.
  */
 UCLASS(ClassGroup = (StarForge), meta = (BlueprintSpawnableComponent))
@@ -137,8 +138,9 @@ public:
 
 	/**
 	 * Starts the release: detach, ease out along the port's axis, and only then simulate,
-	 * zero the velocities and unlock. With sf.DockRelease 0, lets go at once instead. False
-	 * if not docked.
+	 * zero the velocities and unlock -- except that a parked hull's array stays locked
+	 * (SetThrustersStayLocked). With sf.DockRelease 0, lets go at once instead. False if not
+	 * docked.
 	 */
 	bool RequestUndock();
 
@@ -226,8 +228,25 @@ public:
 	 */
 	void SetConsoleControlled(bool bIn) { bConsoleControlled = bIn; }
 
+	bool IsConsoleControlled() const { return bConsoleControlled; }
+
+	/**
+	 * True on a parked hull (station-kit spec 7.6). LetGo then sets the hull simulating but leaves
+	 * the array's docking lock on, and its undocked line reads the array back and says so. LetGo
+	 * is the only thing that clears that lock, so a parked hull that has docked keeps its array
+	 * locked for the rest of its life: none of its own operators sits at its posts, no person can
+	 * reach its cabin (station-kit spec 7.6), and the locked array would refuse thrust to anyone
+	 * who took its pilot's post. The lock does not hold docking: F from that seat would dock and
+	 * undock a parked hull as any other, because neither RequestDock nor RequestUndock asks it.
+	 */
+	void SetThrustersStayLocked(bool bIn) { bThrustersStayLocked = bIn; }
+
+	/** "free", "capturing", "docked", "releasing": read inside a sentence. */
+	static const TCHAR* StateName(ESFDockingState InState);
+
 private:
 	bool bConsoleControlled = true;
+	bool bThrustersStayLocked = false;
 
 	/** Resolves this ship's own components and says whether any station exists; once. It never chooses the station's port. */
 	void ResolvePorts();
@@ -290,7 +309,9 @@ private:
 	void AdvanceRelease(double DeltaSeconds);
 
 	/**
-	 * Simulate, zero both velocities, rebuild and unlock the array, and say "undocked".
+	 * Simulate, zero both velocities, rebuild the array and unlock it, and say "undocked" --
+	 * except that a parked hull's array stays locked, and its undocked line reads the array
+	 * back and says so (SetThrustersStayLocked).
 	 *
 	 * One function for both ways out of Docked -- the end of a release and sf.DockRelease 0's
 	 * instant let-go -- so the negative control cannot drift away from the thing it controls.

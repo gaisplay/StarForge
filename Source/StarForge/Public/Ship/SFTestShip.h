@@ -27,8 +27,14 @@ class ASFTargetDrone;
 /**
  * Who mans this hull. Not a difficulty setting and not an AI flag: spec 4 says there is
  * no such thing as an AI ship, only a ship whose posts are held by automation. What this
- * actually decides is narrower and entirely about instruments -- whether this hull answers
- * the unnamed sf.* family.
+ * actually decides is narrower: whether this hull answers the unnamed sf.* family, which
+ * operators may take its posts, and whether undocking leaves its thrusters locked. Since
+ * Parked the three no longer follow from one another (station-kit spec 7.6), so
+ * ASFTestShip::BeginPlay tells the components each one separately before they begin play:
+ * SetConsoleControlled (which also settles the console operator's seat), SetMayTakeSeat on
+ * the automation and the pursuit, and USFDockingComponent::SetThrustersStayLocked. Beyond
+ * the three, only the panel and sf.BindFrame ship read it, to find the player's ship, and
+ * the log, which reports it and prints the Pursuit: line for an automated hull only.
  *
  * Every one of sf.ShipProfile, sf.Dock, sf.Intent.*, sf.ConsoleOperator, sf.AutomationOperator
  * and sf.AimAt was written when there was exactly one ship in the world, and each addresses
@@ -46,7 +52,22 @@ UENUM()
 enum class ESFShipCrewing : uint8
 {
 	PlayerShip,
-	Automated
+	Automated,
+
+	/**
+	 * A hull standing docked at a port with nobody aboard (station-kit spec 7.6). No operator
+	 * takes either post: until this value "does not answer sf.*" meant "automated", and the
+	 * automation and the pursuit sat down on any such hull, so ASFTestShip::BeginPlay now tells
+	 * each of them whether it may sit (SetMayTakeSeat). Once it has docked, its thrusters stay
+	 * locked for the rest of its life: LetGo, the only thing that clears the docking lock,
+	 * leaves it on.
+	 *
+	 * It answers none of the unnamed sf.* family, and of the named ones only sf.Shields, which
+	 * every hull answers, changes what it does. The instruments that act on every hull,
+	 * sf.FlightLog among them, reach it as they reach an automated one. Appended, so the first
+	 * two keep their numbers.
+	 */
+	Parked
 };
 
 /**
@@ -141,7 +162,9 @@ public:
 
 	USFAutomationOperatorComponent* GetAutomationOperator() const { return AutomationOperator; }
 
-	/** Holds the pilot's post on an Automated hull; inert on the player's. */
+	USFConsoleOperatorComponent* GetConsoleOperator() const { return ConsoleOperator; }
+
+	/** Holds the pilot's post on an Automated hull; inert on any other. */
 	USFPursuitOperatorComponent* GetPursuitOperator() const { return PursuitOperator; }
 
 	USFShipFrameComponent* GetFrameComponent() const { return Frame; }

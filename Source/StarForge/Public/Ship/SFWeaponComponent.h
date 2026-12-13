@@ -65,6 +65,8 @@ public:
 	/** Whether this instance answers sf.Fire. See ESFShipCrewing. */
 	void SetConsoleControlled(bool bIn) { bConsoleControlled = bIn; }
 
+	bool IsConsoleControlled() const { return bConsoleControlled; }
+
 	/**
 	 * Whether the operator's trigger reaches the muzzle at all. See ASFTestShip::bWeaponsFree:
 	 * off, only sf.Fire 1 on a hull that answers the console makes this weapon fire, and only

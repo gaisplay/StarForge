@@ -36,8 +36,9 @@ class USFThrusterArrayComponent;
  * 2500 m, so it never closes. Against a target holding still, as on the combat rig, it holds the
  * hold distance.
  *
- * It holds a seat only on a hull that does not answer sf.* (see ESFShipCrewing). On the player's
- * ship it is inert: the console operator or a person flies that one.
+ * It holds a seat only on an Automated hull, which ASFTestShip::BeginPlay tells it through
+ * SetMayTakeSeat (see ESFShipCrewing). On the player's ship it is inert -- the console operator
+ * or a person flies that one -- and on a parked hull nobody flies at all.
  */
 UCLASS(ClassGroup = (StarForge), meta = (BlueprintSpawnableComponent))
 class STARFORGE_API USFPursuitOperatorComponent : public UActorComponent, public ISFStationOperator
@@ -102,6 +103,11 @@ public:
 	 */
 	void SetConsoleControlled(bool bIn) { bConsoleControlled = bIn; }
 
+	bool IsConsoleControlled() const { return bConsoleControlled; }
+
+	/** Whether this operator may take the pilot's seat at all: on an Automated hull only. See ESFShipCrewing::Parked. */
+	void SetMayTakeSeat(bool bIn) { bMayTakeSeat = bIn; }
+
 private:
 	/** Why the operator declined the post other than by sf.PirateAI; each is said once. */
 	enum class ERefusal : uint8
@@ -117,6 +123,7 @@ private:
 	void RefuseOnce(ERefusal Cause, const TCHAR* Why);
 
 	bool bConsoleControlled = true;
+	bool bMayTakeSeat = true;
 
 	/** One bit per ERefusal already reported. */
 	uint8 ReportedRefusals = 0;

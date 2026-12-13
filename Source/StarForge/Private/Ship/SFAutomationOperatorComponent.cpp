@@ -137,9 +137,12 @@ void USFAutomationOperatorComponent::BeginPlay()
 	// reason the console operator does it to the pilot station.
 	Gunner->AddTickPrerequisiteComponent(this);
 
-	// A hull that does not answer sf.* takes the seat without asking the variable: its
-	// posts are held by automation by definition, which is what makes it automated.
-	bWantedSeatLastTick = !bConsoleControlled || CVarAutomationOperator.GetValueOnGameThread() != 0;
+	// Whether it may sit at all is the ship's word (SetMayTakeSeat): everywhere but on a hull
+	// crewed Parked, the value for a hull with nobody aboard (station-kit spec 7.6). Where it may,
+	// a hull that does not answer sf.* -- an automated one -- takes the seat without asking the
+	// variable: its posts are held by automation by definition. The player's ship asks
+	// sf.AutomationOperator.
+	bWantedSeatLastTick = bMayTakeSeat && (!bConsoleControlled || CVarAutomationOperator.GetValueOnGameThread() != 0);
 	if (bWantedSeatLastTick)
 	{
 		Gunner->TryOccupy(this);
@@ -190,7 +193,7 @@ void USFAutomationOperatorComponent::TickComponent(
 
 	// A runtime switch, not a startup default: -ExecCmds runs after BeginPlay, and a
 	// person at the console has to be able to turn this off to take the seat.
-	const bool bWantsSeat = !bConsoleControlled || CVarAutomationOperator.GetValueOnGameThread() != 0;
+	const bool bWantsSeat = bMayTakeSeat && (!bConsoleControlled || CVarAutomationOperator.GetValueOnGameThread() != 0);
 	const UObject* Holder = Gunner->GetOperator().GetObject();
 	const bool bHoldsSeat = Holder == this;
 

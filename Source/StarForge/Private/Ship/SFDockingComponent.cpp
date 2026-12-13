@@ -248,6 +248,18 @@ const TCHAR* USFDockingComponent::RefusalName(StarForge::Docking::EDockingRefusa
 	return TEXT("?");
 }
 
+const TCHAR* USFDockingComponent::StateName(ESFDockingState InState)
+{
+	switch (InState)
+	{
+	case ESFDockingState::Free: return TEXT("free");
+	case ESFDockingState::Capturing: return TEXT("capturing");
+	case ESFDockingState::Docked: return TEXT("docked");
+	case ESFDockingState::Releasing: return TEXT("releasing");
+	}
+	return TEXT("in no known state");
+}
+
 bool USFDockingComponent::CanDockNow() const
 {
 	return bHasStation
@@ -803,13 +815,35 @@ void USFDockingComponent::LetGo()
 		// This is the instant those numbers start meaning something again, and nobody is
 		// flying in it.
 		Thrusters->Rebuild();
-		Thrusters->SetLocked(false);
+		if (!bThrustersStayLocked)
+		{
+			Thrusters->SetLocked(false);
+		}
 	}
 
 	State = ESFDockingState::Free;
 	CaptureElapsedSeconds = 0.0;
 
-	UE_LOG(LogStarForge, Display, TEXT("Dock: [%s] undocked."), *Owner->GetName());
+	// Read back rather than chosen by the flag: the flag is what the ship asked for, and only the
+	// array can say the lock held. None of a parked hull's own operators sits at its posts, and no
+	// person can reach its cabin (station-kit spec 7.6), so nobody flies it and no other line would
+	// show an array this function had unlocked. Thrusters is never null where the flag is set --
+	// only ASFTestShip::BeginPlay sets it, and that ship's array is a default subobject, which
+	// ResolvePorts finds -- so the Error names an array that read unlocked, not a missing one.
+	if (bThrustersStayLocked && Thrusters && Thrusters->IsLocked())
+	{
+		UE_LOG(LogStarForge, Display,
+			TEXT("Dock: [%s] undocked; its thrusters stay locked: it is parked, and nobody crews it."), *Owner->GetName());
+	}
+	else if (bThrustersStayLocked)
+	{
+		UE_LOG(LogStarForge, Error,
+			TEXT("Dock: [%s] undocked; it is parked, and its thrusters are UNLOCKED."), *Owner->GetName());
+	}
+	else
+	{
+		UE_LOG(LogStarForge, Display, TEXT("Dock: [%s] undocked."), *Owner->GetName());
+	}
 
 	// One function for both ways out of Docked, so the release's end and sf.DockRelease 0's instant
 	// let-go free the port by the same line, and a control cannot drift from what it controls.

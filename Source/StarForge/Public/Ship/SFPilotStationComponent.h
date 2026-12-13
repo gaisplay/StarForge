@@ -74,6 +74,8 @@ public:
 	 */
 	void SetConsoleControlled(bool bIn) { bConsoleControlled = bIn; }
 
+	bool IsConsoleControlled() const { return bConsoleControlled; }
+
 private:
 	bool bConsoleControlled = true;
 
